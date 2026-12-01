@@ -41,7 +41,7 @@ export const NAV_ITEMS = [
 ];
 
 /**
- * 三段式舊山線歷史背景錨點（隨列車行駛進度 t ∈ [0, 1] 觸發懸浮視窗漸顯漸隱）
+- 三段式舊山線歷史背景錨點（隨列車行駛進度 t ∈ [0, 1] 觸發懸浮視窗漸顯漸隱）
  */
 export const ROUTE_CONTEXT_ANCHORS = [
   {
@@ -71,8 +71,69 @@ export const ROUTE_CONTEXT_ANCHORS = [
 ];
 
 /**
- * 舊山線 11 個定位於地圖軌跡上的可點擊物件（加上第 12 項畫面中心移動列車、第 13 項右下角電氣閉塞器，共計 13 項）
- * 統一補齊策展檔案規格：archiveNo、locationCode、categoryTag、nextStopId
+- ⑫ 莒光167次（保持於畫面中心、隨滑動沿鐵路移動，點擊鳴笛並開啟介紹彈窗）
+ */
+export const TRAIN_167_OBJECT = {
+  id: 'train-167',
+  archiveNo: 'FILE 167-12',
+  locationCode: '1998.09.23 21:10',
+  categoryTag: '末班車紀實',
+  nextStopId: 'sign-sanyi',
+  name: '莒光167次',
+  shortName: '167 次莒光號',
+  subtitle: '1998.09.23 21:10 末班列車',
+  type: 'train',
+  kmMark: '',
+  isFocal: true,
+  hasStory: true,
+  portraitPos: { x: 50.0, y: 36.0 },
+  landscapePos: { x: 36.0, y: 50.0 },
+  mapIcon: 'ui_train_167.png',
+  image: 'scene_train_167.jpg',
+  fallbackImage: EXHIBITION_IMAGES.juguangTrain,
+  imageAlt: 'E300 型電力機車牽引之 167 次莒光號橘白塗裝列車',
+  summary: '1998.09.23 21:10 末班列車',
+  detail: '末班車於 21:10 準點駛出勝興車站二股道，自此劃下舊山線定期營運句點。',
+  story:
+    '1998 年 9 月 23 日晚間，由台北開往高雄的南下 167 次莒光號，成為台灣鐵道史上最後一列定期停靠勝興車站的客運班次。車身經典的「莒光橘」（#F05E1C）搭配米白腰帶，在深綠山林與秋夜霧氣中格外醒目。當晚 21:10 列車長吹響哨音、機車頭拉響長鳴汽笛緩緩駛離月台，載著九十年的山線通勤與返鄉記憶，正式駛入歷史。',
+  walkingTip:
+    '滑動「探索舊山線」地圖即可駕駛 167 次莒光號由三義一路南下至豐原；點擊畫面中央的列車車頭，還可重溫經典的雙音氣笛聲。',
+  source: '交通部臺灣鐵路管理局 1998 年時刻表檔案、《鐵道情報》舊山線停駛特輯',
+};
+
+/**
+- ⑬ 電氣路牌閉塞器（納入地圖路線展品，點擊開啟與其他展品相同規格的彈出視窗，並同步顯示於「02. 沿線圖鑑」）
+ */
+export const BLOCK_INSTRUMENT_DATA = {
+  id: 'block-instrument',
+  archiveNo: 'FILE 167-13',
+  locationCode: '單線閉塞區間',
+  categoryTag: '行車號誌與設備',
+  nextStopId: 'switchback-track',
+  name: '電氣路牌閉塞器',
+  shortName: '電氣閉塞器',
+  subtitle: '有牌有保庇，沒牌免走',
+  type: 'equipment',
+  kmMark: '',
+  isFocal: false,
+  hasStory: true,
+  portraitPos: { x: 54, y: 74 },
+  landscapePos: { x: 64, y: 54 },
+  mapIcon: 'ui_block_instrument.png',
+  image: 'scene_block_instrument.jpg',
+  fallbackImage: EXHIBITION_IMAGES.shengxingNight,
+  imageAlt: '舊山線單軌車站電氣路牌閉塞器歷史意象',
+  summary: '有牌有保庇，沒牌免走',
+  detail: '相鄰兩站各設一台電氣路牌閉塞器並以專線互鎖，直到列車平安抵達下一站歸還路牌才解除鎖定。',
+  story:
+    '舊山線早期是單線鐵道，為防止兩列火車對撞，全靠站內的「電氣路牌閉塞器」。它就像一組互相牽制的鎖和鑰匙，站長操作機器取出銅質路牌交給司機，司機憑牌通行到下一站交還解鎖，上一站才能放行下一班車。即便 1970 年代改為中央行車控制後，因勝興到泰安單軌距離最長，這套設備仍保留作為備用，守護行車安全。',
+  walkingTip:
+    '走進勝興車站站房內部，還能看見保存完好的閉塞器展示。',
+  source: '文化部國家文化記憶庫《舊山線的路牌閉塞器》',
+};
+
+/**
+- 舊山線定位於地圖軌跡上的可點擊展品清單
  */
 export const MAP_OBJECTS = [
   // --- ① 三義車站 ---
@@ -121,8 +182,8 @@ export const MAP_OBJECTS = [
     kmMark: '',
     isFocal: false,
     hasStory: true,
-    portraitPos: { x: 68, y: 51 },
-    landscapePos: { x: 55.8, y: 42.1 },
+    portraitPos: { x: 62.2, y: 58.7 },
+    landscapePos: { x: 56.5, y: 34.9 },
     mapIcon: 'icon_sx_switchback.png',
     image: 'scene_sx_switchback.jpg',
     fallbackImage: EXHIBITION_IMAGES.juguangTrain,
@@ -150,8 +211,8 @@ export const MAP_OBJECTS = [
     kmMark: '',
     isFocal: true,
     hasStory: true,
-    portraitPos: { x: 60.8, y: 33.3 },
-    landscapePos: { x: 32.5, y: 45.7 },
+    portraitPos: { x: 65.7, y: 24.4 },
+    landscapePos: { x: 30.1, y: 43.4 },
     mapIcon: 'icon_sx_monument.png',
     image: 'scene_sx_monument.jpg',
     fallbackImage: EXHIBITION_IMAGES.shengxingNight,
@@ -180,8 +241,8 @@ export const MAP_OBJECTS = [
     isFocal: true,
     isCenter: true,
     hasStory: true,
-    portraitPos: { x: 74, y: 36 },
-    landscapePos: { x: 35.9, y: 35.4 },
+    portraitPos: { x: 75.2, y: 32.6 },
+    landscapePos: { x: 36, y: 34 },
     mapIcon: 'icon_sx_station.png',
     image: 'scene_sx_station.jpg',
     fallbackImage: EXHIBITION_IMAGES.shengxingNight,
@@ -241,8 +302,8 @@ export const MAP_OBJECTS = [
     kmMark: '',
     isFocal: true,
     hasStory: true,
-    portraitPos: { x: 80, y: 39.5 },
-    landscapePos: { x: 38.5, y: 36 },
+    portraitPos: { x: 83.6, y: 42 },
+    landscapePos: { x: 41.7, y: 36.2 },
     mapIcon: 'icon_sx_dater.png',
     image: 'scene_sx_dater.png',
     fallbackImage: EXHIBITION_IMAGES.shengxingNight,
@@ -270,8 +331,8 @@ export const MAP_OBJECTS = [
     kmMark: '',
     isFocal: false,
     hasStory: true,
-    portraitPos: { x: 87.3, y: 26.4 },
-    landscapePos: { x: 26.3, y: 19.7 },
+    portraitPos: { x: 85.9, y: 16.9 },
+    landscapePos: { x: 23.2, y: 20.6 },
     mapIcon: 'icon_sx_camphor.png',
     image: 'scene_sx_camphor.jpg',
     fallbackImage: EXHIBITION_IMAGES.longtengBridge,
@@ -299,8 +360,8 @@ export const MAP_OBJECTS = [
     kmMark: '',
     isFocal: false,
     hasStory: true,
-    portraitPos: { x: 51.1, y: 43.6 },
-    landscapePos: { x: 41.1, y: 51.6 },
+    portraitPos: { x: 45.2, y: 45.9 },
+    landscapePos: { x: 43.9, y: 51.4 },
     mapIcon: 'icon_sx_tunnel.png',
     image: 'scene_sx_tunnel.jpg',
     fallbackImage: EXHIBITION_IMAGES.mountainTunnel,
@@ -332,7 +393,7 @@ export const MAP_OBJECTS = [
     prevStation: '勝興',
     nextStation: '后里',
     portraitPos: { x: 26, y: 70 },
-    landscapePos: { x: 70, y: 34 },
+    landscapePos: { x: 70, y: 28.2 },
     mapIcon: 'sign_taian.png',
     image: 'scene_taian.jpg',
     fallbackImage: EXHIBITION_IMAGES.mountainTunnel,
@@ -364,7 +425,7 @@ export const MAP_OBJECTS = [
     prevStation: '泰安',
     nextStation: '豐原',
     portraitPos: { x: 74, y: 86 },
-    landscapePos: { x: 86.1, y: 66.8 },
+    landscapePos: { x: 86.4, y: 67.9 },
     mapIcon: 'sign_houli.png',
     image: 'scene_houli.jpg',
     fallbackImage: EXHIBITION_IMAGES.juguangTrain,
@@ -376,6 +437,13 @@ export const MAP_OBJECTS = [
     walkingTip:
       '橋面目前封閉禁止進入，現在去可在溪畔或周邊遠眺壯觀的花樑結構。',
     source: '臺中市文化資產處《臺鐵舊山線－大安溪鐵橋》',
+  },
+
+  // --- ⑬ 電氣路牌閉塞器 ---
+  {
+    ...BLOCK_INSTRUMENT_DATA,
+    portraitPos: { x: 81.2, y: 70.6 },
+    landscapePos: { x: 63.4, y: 73.4 },
   },
 
   // --- ⑤ 豐原車站 ---
@@ -396,7 +464,7 @@ export const MAP_OBJECTS = [
     prevStation: '后里',
     nextStation: '潭子',
     portraitPos: { x: 23.4, y: 99 },
-    landscapePos: { x: 99, y: 37.6 },
+    landscapePos: { x: 100, y: 33 },
     mapIcon: 'sign_fengyuan.png',
     image: 'scene_fengyuan.jpg',
     fallbackImage: EXHIBITION_IMAGES.shengxingNight,
@@ -410,68 +478,6 @@ export const MAP_OBJECTS = [
     source: '文化部文化資產局文史脈流網站《豐原車站》',
   },
 ];
-
-/**
- * ⑫ 莒光167次（保持於畫面中心、隨滑動沿鐵路移動，點擊鳴笛並開啟介紹彈窗）
- */
-export const TRAIN_167_OBJECT = {
-  id: 'train-167',
-  archiveNo: 'FILE 167-12',
-  locationCode: '1998.09.23 21:10',
-  categoryTag: '末班車紀實',
-  nextStopId: 'sign-sanyi',
-  name: '莒光167次',
-  shortName: '167 次莒光號',
-  subtitle: '1998.09.23 21:10 末班列車',
-  type: 'train',
-  kmMark: '',
-  isFocal: true,
-  hasStory: true,
-  portraitPos: { x: 50.0, y: 36.0 },
-  landscapePos: { x: 36.0, y: 50.0 },
-  mapIcon: 'ui_train_167.png',
-  image: 'scene_train_167.jpg',
-  fallbackImage: EXHIBITION_IMAGES.juguangTrain,
-  imageAlt: 'E300 型電力機車牽引之 167 次莒光號橘白塗裝列車',
-  summary: '1998.09.23 21:10 末班列車',
-  detail: '末班車於 21:10 準點駛出勝興車站二股道，自此劃下舊山線定期營運句點。',
-  story:
-    '1998 年 9 月 23 日晚間，由台北開往高雄的南下 167 次莒光號，成為台灣鐵道史上最後一列定期停靠勝興車站的客運班次。車身經典的「莒光橘」（#F05E1C）搭配米白腰帶，在深綠山林與秋夜霧氣中格外醒目。當晚 21:10 列車長吹響哨音、機車頭拉響長鳴汽笛緩緩駛離月台，載著九十年的山線通勤與返鄉記憶，正式駛入歷史。',
-  walkingTip:
-    '滑動「探索舊山線」地圖即可駕駛 167 次莒光號由三義一路南下至豐原；點擊畫面中央的列車車頭，還可重溫經典的雙音氣笛聲。',
-  source: '交通部臺灣鐵路管理局 1998 年時刻表檔案、《鐵道情報》舊山線停駛特輯',
-};
-
-/**
- * ⑬ 電氣路牌閉塞器（右下角常駐裝置，點擊開啟與其他展品相同規格的彈出視窗，並同步顯示於「02. 沿線圖鑑」）
- */
-export const BLOCK_INSTRUMENT_DATA = {
-  id: 'block-instrument',
-  archiveNo: 'FILE 167-13',
-  locationCode: '單線閉塞區間',
-  categoryTag: '行車號誌與設備',
-  nextStopId: 'switchback-track',
-  name: '電氣路牌閉塞器',
-  shortName: '電氣閉塞器',
-  subtitle: '有牌有保庇，沒牌免走',
-  type: 'equipment',
-  kmMark: '',
-  isFocal: false,
-  hasStory: true,
-  portraitPos: { x: 85.0, y: 85.0 },
-  landscapePos: { x: 85.0, y: 85.0 },
-  mapIcon: 'ui_block_instrument.png',
-  image: 'scene_block_instrument.jpg',
-  fallbackImage: EXHIBITION_IMAGES.shengxingNight,
-  imageAlt: '舊山線單軌車站電氣路牌閉塞器歷史意象',
-  summary: '有牌有保庇，沒牌免走',
-  detail: '相鄰兩站各設一台電氣路牌閉塞器並以專線互鎖，直到列車平安抵達下一站歸還路牌才解除鎖定。',
-  story:
-    '舊山線早期是單線鐵道，為防止兩列火車對撞，全靠站內的「電氣路牌閉塞器」。它就像一組互相牽制的鎖和鑰匙，站長操作機器取出銅質路牌交給司機，司機憑牌通行到下一站交還解鎖，上一站才能放行下一班車。即便 1970 年代改為中央行車控制後，因勝興到泰安單軌距離最長，這套設備仍保留作為備用，守護行車安全。',
-  walkingTip:
-    '走進勝興車站站房內部，還能看見保存完好的閉塞器展示。',
-  source: '文化部國家文化記憶庫《舊山線的路牌閉塞器》',
-};
 
 export const MAP_STATIONS = MAP_OBJECTS.filter(
   (item) => item.type === 'station' || item.type === 'signpost'
