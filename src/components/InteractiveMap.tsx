@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
+  Compass,
   Copy,
   HelpCircle,
   Layers,
@@ -10,14 +11,16 @@ import {
   X,
 } from 'lucide-react';
 import {
+  ALL_EXHIBITION_OBJECTS,
   BLOCK_INSTRUMENT_DATA,
   BLOCK_SECTIONS,
   BlockSection,
   MAP_OBJECTS,
   MapObject,
+  ROUTE_CONTEXT_ANCHORS,
   TRAIN_167_OBJECT,
 } from '../data/exhibitionData';
-import { PUBLIC_ASSETS, useResolvedImage } from '../utils/assetResolver';
+import { PUBLIC_ASSETS } from '../utils/assetResolver';
 import { soundEngine } from '../utils/soundEngine';
 import { MapIconImage } from './ResilientImage';
 import { StoryCardModal } from './StoryCardModal';
@@ -32,14 +35,11 @@ interface InteractiveMapProps {
   onCloseModal?: () => void;
 }
 
-// Active scrollable railway length from Sanyi (0%) to Fengyuan (100%)
 const ROUTE_LENGTH_LANDSCAPE = 2600;
 const ROUTE_LENGTH_PORTRAIT = 2200;
 
-// Show the onboarding exploration hint only on the first entry to「探索舊山線」per visit
 let hasShownExploreOnboarding = false;
 
-// 5 station milestones along normalized progress t ∈ [0, 1] with distances from Sanyi (km)
 const ROUTE_MILESTONES = [
   { t: 0.0, distanceKm: 0.0, label: '三義車站' },
   { t: 0.36, distanceKm: 5.0, label: '勝興車站' },
@@ -48,17 +48,11 @@ const ROUTE_MILESTONES = [
   { t: 1.0, distanceKm: 20.2, label: '豐原車站' },
 ] as const;
 
-/**
- * Gentle Old Mountain Line S-curve across the cross-axis (percent 0..100).
- * Strictly equals 50% with zero slope at t = 0 (三義) and t = 1 (豐原) so
- * the faded north/south straight extensions connect seamlessly without kinks.
- */
 function getTrackCrossPercent(t: number): number {
   const clamped = Math.max(0, Math.min(1, t));
   return 50 + Math.sin(clamped * Math.PI * 2) * 3.5 * Math.sin(clamped * Math.PI);
 }
 
-/** Smoothly interpolate distance from Sanyi (km) along the 5 station milestones */
 function getDistanceKmAtProgress(t: number): number {
   const clamped = Math.max(0, Math.min(1, t));
   for (const m of ROUTE_MILESTONES) {
@@ -84,12 +78,23 @@ export function InteractiveMap({
   onOpenModal,
   onCloseModal,
 }: InteractiveMapProps) {
-  // 11 map-placed clickable objects (can be fine-tuned via drag in Debug mode)
   const [objects, setObjects] = useState<MapObject[]>(() =>
     JSON.parse(JSON.stringify(MAP_OBJECTS))
   );
 
-  // Orientation state: auto-detect from window
+  // 僅保存在當次記憶體中，重新整理網頁即自動歸零清空
+  const [visitedIds, setVisitedIds] = useState<string[]>([]);
+
+  const markAsVisited = useCallback((id: string) => {
+    if (!id || id === 'dater-machine') return;
+    setVisitedIds((prev) => {
+      if (prev.includes(id)) return prev;
+      const next = [...prev, id];
+      window.dispatchEvent(new CustomEvent('shengxing-visited-updated', { detail: next }));
+      return next;
+    });
+  }, []);
+
   const [isLandscape, setIsLandscape] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
       return window.innerWidth > window.innerHeight;
@@ -97,33 +102,30 @@ export function InteractiveMap({
     return true;
   });
 
-  // Measured viewport dimensions (used so half-viewport north/south extensions keep the train centered)
   const [viewportSize, setViewportSize] = useState<{ width: number; height: number }>(() => ({
     width: typeof window !== 'undefined' ? window.innerWidth : 1280,
     height: typeof window !== 'undefined' ? Math.max(480, window.innerHeight - 64) : 720,
   }));
 
-  // Normalized scroll progress along active route: 0 = 三義, 0.36 = 勝興, 1 = 豐原
   const [scrollProgress, setScrollProgress] = useState<number>(0.36);
 
-  // Debug mode state (toggled via 'D' key)
   const [isDebugMode, setIsDebugMode] = useState(false);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
 
-  // Local fallback modal state if used standalone; otherwise controlled via browser history
   const [localModalId, setLocalModalId] = useState<string | null>(null);
   const resolvedModalId = onOpenModal ? activeModalId : localModalId;
 
   const openModalById = useCallback(
     (id: string) => {
+      markAsVisited(id);
       if (onOpenModal) {
         onOpenModal(id);
       } else {
         setLocalModalId(id);
       }
     },
-    [onOpenModal]
+    [onOpenModal, markAsVisited]
   );
 
   const closeActiveModal = useCallback(() => {
@@ -142,19 +144,17 @@ export function InteractiveMap({
     return objects.find((item) => item.id === resolvedModalId) ?? null;
   }, [resolvedModalId, objects]);
 
-  // Auto-resolved map background texture (supports bg_map_texture.jpg or .png)
-  const { resolvedUrl: bgTextureUrl } = useResolvedImage(PUBLIC_ASSETS.images.bgMapTexture);
+  useEffect(() => {
+    if (resolvedModalId) {
+      markAsVisited(resolvedModalId);
+    }
+  }, [resolvedModalId, markAsVisited]);
 
-  // Dynamic Distance-from-Sanyi Meter state (km)
   const [currentDistanceKm, setCurrentDistanceKm] = useState<number>(5.0);
-
-  // Dynamic Block Section tracking state
   const [currentSectionIndex, setCurrentSectionIndex] = useState<number>(1);
   const prevSectionIndexRef = useRef<number>(1);
   const hasInitializedScrollRef = useRef<boolean>(false);
 
-  // Directional edge hints: both show for 4s on entry then fade out;
-  // moving south reveals North (三義), moving north reveals South (豐原)
   const [showNorthHint, setShowNorthHint] = useState<boolean>(true);
   const [showSouthHint, setShowSouthHint] = useState<boolean>(true);
   const introHintTimerRef = useRef<number | null>(null);
@@ -163,7 +163,6 @@ export function InteractiveMap({
   const ignoreDirectionTimerRef = useRef<number | null>(null);
   const isUserInteractingRef = useRef<boolean>(false);
 
-  // First-time onboarding fade-in / fade-out guide dialog (also toggleable via '?' icon)
   const [onboardingPhase, setOnboardingPhase] = useState<'hidden' | 'entering' | 'visible' | 'leaving'>(
     () => (hasShownExploreOnboarding ? 'hidden' : 'entering')
   );
@@ -173,23 +172,29 @@ export function InteractiveMap({
     return window.matchMedia?.('(pointer: coarse)').matches ?? false;
   });
 
-  // DOM Refs
+  const [activeAnchorId, setActiveAnchorId] = useState<string | null>(null);
+  const [anchorVisible, setAnchorVisible] = useState<boolean>(false);
+  const lastTriggeredAnchorRef = useRef<string | null>(null);
+  const anchorFadeTimerRef = useRef<number | null>(null);
+  const anchorHideTimerRef = useRef<number | null>(null);
+
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const activeRouteRef = useRef<HTMLDivElement | null>(null);
   const trainButtonRef = useRef<HTMLButtonElement | null>(null);
   const trainOverlayRef = useRef<HTMLDivElement | null>(null);
 
-  // Drag-to-pan state for desktop mouse dragging
   const isPanningRef = useRef(false);
   const panStartRef = useRef({ x: 0, y: 0, scrollLeft: 0, scrollTop: 0 });
 
-  // Active Block Section
   const activeBlockSection: BlockSection = useMemo(() => {
     return BLOCK_SECTIONS[currentSectionIndex] || BLOCK_SECTIONS[1];
   }, [currentSectionIndex]);
 
-  // Exact half-viewport padding ensures scroll=0 centers 三義 (t=0), maxScroll centers 豐原 (t=1),
-  // and the train stays locked to the exact center of the railway track across all viewport sizes
+  const activeContextAnchor = useMemo(() => {
+    if (!activeAnchorId) return null;
+    return ROUTE_CONTEXT_ANCHORS.find((a) => a.id === activeAnchorId) ?? null;
+  }, [activeAnchorId]);
+
   const halfW = viewportSize.width / 2;
   const halfH = viewportSize.height / 2;
 
@@ -200,7 +205,6 @@ export function InteractiveMap({
     ? viewportSize.height
     : ROUTE_LENGTH_PORTRAIT + viewportSize.height;
 
-  // Directly sync train DOM coordinates with exact container pixel geometry (zero-frame scroll lag)
   const syncTrainDomPosition = useCallback((t: number, landscape: boolean) => {
     const container = scrollContainerRef.current;
     const trainBtn = trainButtonRef.current;
@@ -224,7 +228,6 @@ export function InteractiveMap({
     }
   }, []);
 
-  // Observe container dimensions and window orientation
   useLayoutEffect(() => {
     const container = scrollContainerRef.current;
     const updateSize = () => {
@@ -265,41 +268,88 @@ export function InteractiveMap({
     onboardingTimersRef.current = [];
   }, []);
 
-  // First-time onboarding dialog lifecycle: fade in -> hold ~7s -> fade out -> unmount
+  const clearAnchorTimers = useCallback(() => {
+    if (anchorFadeTimerRef.current !== null) {
+      window.clearTimeout(anchorFadeTimerRef.current);
+      anchorFadeTimerRef.current = null;
+    }
+    if (anchorHideTimerRef.current !== null) {
+      window.clearTimeout(anchorHideTimerRef.current);
+      anchorHideTimerRef.current = null;
+    }
+  }, []);
+
+  const dismissContextAnchor = useCallback(() => {
+    clearAnchorTimers();
+    setAnchorVisible(false);
+    anchorHideTimerRef.current = window.setTimeout(() => {
+      setActiveAnchorId(null);
+    }, 550);
+  }, [clearAnchorTimers]);
+
+  const triggerContextAnchor = useCallback(
+    (anchorId: string) => {
+      if (lastTriggeredAnchorRef.current === anchorId) return;
+      lastTriggeredAnchorRef.current = anchorId;
+      clearAnchorTimers();
+      setActiveAnchorId(anchorId);
+      window.setTimeout(() => {
+        setAnchorVisible(true);
+      }, 30);
+      anchorFadeTimerRef.current = window.setTimeout(() => {
+        setAnchorVisible(false);
+        anchorHideTimerRef.current = window.setTimeout(() => {
+          setActiveAnchorId(null);
+        }, 650);
+      }, 5500);
+    },
+    [clearAnchorTimers]
+  );
+
   useEffect(() => {
     if (hasShownExploreOnboarding) {
       setOnboardingPhase('hidden');
-      return;
+      const initialAnchorTimer = window.setTimeout(() => {
+        triggerContextAnchor('anchor-center');
+      }, 600);
+      return () => {
+        window.clearTimeout(initialAnchorTimer);
+        clearAnchorTimers();
+      };
     }
+
     hasShownExploreOnboarding = true;
 
     const enterTimer = window.setTimeout(() => {
       setOnboardingPhase('visible');
-    }, 220);
+    }, 200);
 
     const leaveTimer = window.setTimeout(() => {
       setOnboardingPhase('leaving');
-    }, 7200);
+    }, 5200);
 
     const hideTimer = window.setTimeout(() => {
       setOnboardingPhase('hidden');
-    }, 7950);
+      triggerContextAnchor('anchor-center');
+    }, 5900);
 
     onboardingTimersRef.current = [enterTimer, leaveTimer, hideTimer];
 
     return () => {
       clearOnboardingTimers();
+      clearAnchorTimers();
     };
-  }, [clearOnboardingTimers]);
+  }, [clearOnboardingTimers, clearAnchorTimers, triggerContextAnchor]);
 
   const dismissOnboarding = useCallback(() => {
     clearOnboardingTimers();
     setOnboardingPhase('leaving');
     const hideTimer = window.setTimeout(() => {
       setOnboardingPhase('hidden');
+      triggerContextAnchor('anchor-center');
     }, 500);
     onboardingTimersRef.current = [hideTimer];
-  }, [clearOnboardingTimers]);
+  }, [clearOnboardingTimers, triggerContextAnchor]);
 
   const toggleOnboardingGuide = useCallback(() => {
     soundEngine.playSelectClick();
@@ -307,6 +357,7 @@ export function InteractiveMap({
       dismissOnboarding();
       return;
     }
+    dismissContextAnchor();
     clearOnboardingTimers();
     hasShownExploreOnboarding = true;
     setOnboardingPhase('entering');
@@ -314,9 +365,8 @@ export function InteractiveMap({
       setOnboardingPhase('visible');
     }, 20);
     onboardingTimersRef.current = [enterTimer];
-  }, [onboardingPhase, clearOnboardingTimers, dismissOnboarding]);
+  }, [onboardingPhase, clearOnboardingTimers, dismissOnboarding, dismissContextAnchor]);
 
-  // Initial 4-second entry display for both North & South edge hints, then fade out
   useEffect(() => {
     setShowNorthHint(true);
     setShowSouthHint(true);
@@ -344,12 +394,29 @@ export function InteractiveMap({
     };
   }, []);
 
-  // Center scroll on Shengxing Station (t = 0.36)
-  const centerOnShengxing = useCallback(
-    (smooth = true) => {
+  const scrollToProgress = useCallback(
+    (targetT: number, smooth = true) => {
       const container = scrollContainerRef.current;
       if (!container) return;
+      const clampedT = Math.max(0, Math.min(1, targetT));
 
+      if (isLandscape) {
+        container.scrollTo({
+          left: Math.round(clampedT * ROUTE_LENGTH_LANDSCAPE),
+          behavior: smooth ? 'smooth' : 'auto',
+        });
+      } else {
+        container.scrollTo({
+          top: Math.round(clampedT * ROUTE_LENGTH_PORTRAIT),
+          behavior: smooth ? 'smooth' : 'auto',
+        });
+      }
+    },
+    [isLandscape]
+  );
+
+  const centerOnShengxing = useCallback(
+    (smooth = true) => {
       const shengxingT = 0.36;
       ignoreDirectionScrollRef.current = true;
       isUserInteractingRef.current = false;
@@ -357,17 +424,7 @@ export function InteractiveMap({
         window.clearTimeout(ignoreDirectionTimerRef.current);
       }
 
-      if (isLandscape) {
-        container.scrollTo({
-          left: Math.round(shengxingT * ROUTE_LENGTH_LANDSCAPE),
-          behavior: smooth ? 'smooth' : 'auto',
-        });
-      } else {
-        container.scrollTo({
-          top: Math.round(shengxingT * ROUTE_LENGTH_PORTRAIT),
-          behavior: smooth ? 'smooth' : 'auto',
-        });
-      }
+      scrollToProgress(shengxingT, smooth);
 
       setScrollProgress(shengxingT);
       lastScrollProgressRef.current = shengxingT;
@@ -384,16 +441,33 @@ export function InteractiveMap({
         smooth ? 750 : 500
       );
     },
-    [isLandscape, syncTrainDomPosition]
+    [isLandscape, scrollToProgress, syncTrainDomPosition]
   );
 
-  // Initial auto-centering on mount & orientation switch
+  const handleNavigateNextObject = useCallback(
+    (nextId: string) => {
+      const targetObj = ALL_EXHIBITION_OBJECTS.find((item) => item.id === nextId);
+      if (targetObj) {
+        const targetT = isLandscape
+          ? targetObj.landscapePos.x / 100
+          : targetObj.portraitPos.y / 100;
+        if (targetObj.id !== BLOCK_INSTRUMENT_DATA.id) {
+          scrollToProgress(targetT, true);
+        }
+        if (onSelectStation) {
+          onSelectStation(targetObj.id);
+        }
+      }
+      openModalById(nextId);
+    },
+    [isLandscape, scrollToProgress, onSelectStation, openModalById]
+  );
+
   useLayoutEffect(() => {
     centerOnShengxing(false);
     hasInitializedScrollRef.current = true;
   }, [isLandscape, centerOnShengxing]);
 
-  // Listen for external center-shengxing event (e.g. from TopNavbar title click)
   useEffect(() => {
     const handleCenterEvent = () => {
       centerOnShengxing(true);
@@ -402,7 +476,6 @@ export function InteractiveMap({
     return () => window.removeEventListener('center-shengxing', handleCenterEvent);
   }, [centerOnShengxing]);
 
-  // Handle mouse wheel horizontal scroll in landscape mode & mark active user touch/wheel input
   useEffect(() => {
     const container = scrollContainerRef.current;
     if (!container) return;
@@ -446,7 +519,6 @@ export function InteractiveMap({
     };
   }, [isLandscape]);
 
-  // Dynamic Train Tracking, Distance Meter, Directional Edge Hints & Block Section via scroll
   const handleScroll = useCallback(() => {
     const container = scrollContainerRef.current;
     if (!container) return;
@@ -457,14 +529,28 @@ export function InteractiveMap({
     const clampedT = Math.max(0, Math.min(1, rawT));
     const percent = clampedT * 100;
 
-    // Update train position synchronously before React re-render so it stays 0px locked to the rail center
     syncTrainDomPosition(clampedT, isLandscape);
 
     setScrollProgress(clampedT);
     setCurrentDistanceKm(getDistanceKmAtProgress(clampedT));
 
-    // Directional hints: moving south reveals North (三義); moving north reveals South (豐原)
-    // Ignore programmatic/browser layout shifts until user actually scrolls beyond threshold
+    if (
+      hasInitializedScrollRef.current &&
+      isUserInteractingRef.current &&
+      !resolvedModalId
+    ) {
+      const matchedAnchor = ROUTE_CONTEXT_ANCHORS.find(
+        (a) => clampedT >= a.range[0] && clampedT <= a.range[1]
+      );
+      if (matchedAnchor && matchedAnchor.id !== lastTriggeredAnchorRef.current) {
+        if (onboardingPhase !== 'hidden') {
+          clearOnboardingTimers();
+          setOnboardingPhase('hidden');
+        }
+        triggerContextAnchor(matchedAnchor.id);
+      }
+    }
+
     if (
       hasInitializedScrollRef.current &&
       (!ignoreDirectionScrollRef.current || isUserInteractingRef.current)
@@ -488,7 +574,6 @@ export function InteractiveMap({
       lastScrollProgressRef.current = clampedT;
     }
 
-    // Track Block Section dynamically & ring block bell on section transition
     const matchedSecIdx = BLOCK_SECTIONS.findIndex((sec) => {
       const range = isLandscape ? sec.rangeLandscape : sec.rangePortrait;
       return percent >= range[0] && percent < range[1];
@@ -501,18 +586,22 @@ export function InteractiveMap({
         soundEngine.playBlockBell();
       }
     }
-  }, [isLandscape, syncTrainDomPosition]);
+  }, [
+    isLandscape,
+    syncTrainDomPosition,
+    onboardingPhase,
+    resolvedModalId,
+    clearOnboardingTimers,
+    triggerContextAnchor,
+  ]);
 
-  // Desktop click-and-drag panning on map background
   const handleContainerMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     if (isDebugMode || e.button !== 0) return;
-    // Ignore clicks on interactive objects/buttons
     if ((e.target as HTMLElement).closest('[data-map-interactive="true"]')) return;
     const container = scrollContainerRef.current;
     if (!container) return;
 
     isUserInteractingRef.current = true;
-    // Re-enable directional hints immediately when user starts dragging the map
     if (hasInitializedScrollRef.current && ignoreDirectionScrollRef.current) {
       ignoreDirectionScrollRef.current = false;
       if (ignoreDirectionTimerRef.current !== null) {
@@ -550,7 +639,6 @@ export function InteractiveMap({
     window.addEventListener('mouseup', handleMouseUp);
   };
 
-  // Keyboard shortcut listener: 'D' key toggles Debug mode
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
@@ -578,7 +666,6 @@ export function InteractiveMap({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isDebugMode, activeStoryObject, isDaterOpen]);
 
-  // Drag and drop handler in Debug mode (relative to the active route container 0..100%)
   const handlePointerDown = (e: React.PointerEvent, objId: string) => {
     if (!isDebugMode) return;
     e.stopPropagation();
@@ -617,7 +704,6 @@ export function InteractiveMap({
     window.addEventListener('pointerup', handlePointerUp);
   };
 
-  // Copy JSON of current objects
   const handleCopyJSON = async () => {
     soundEngine.playSelectClick();
     const jsonString = JSON.stringify(objects, null, 2);
@@ -631,7 +717,6 @@ export function InteractiveMap({
     setTimeout(() => setCopyFeedback(null), 3000);
   };
 
-  // Reset to default coordinates
   const handleResetCoordinates = () => {
     soundEngine.playSelectClick();
     setObjects(JSON.parse(JSON.stringify(MAP_OBJECTS)));
@@ -639,14 +724,11 @@ export function InteractiveMap({
     setTimeout(() => setCopyFeedback(null), 2500);
   };
 
-  // Click on centered train head: play whistle sound & open ⑫ 莒光167次 modal
   const handleTrainClick = () => {
     soundEngine.playTrainWhistle();
     openModalById(TRAIN_167_OBJECT.id);
   };
 
-  // Compute exact pixel-coordinate SVG paths for the main track + faded north/south extensions
-  // High-resolution sampling (200 steps) keeps the S-curve silky smooth with uniform rail borders & dashes
   const trackGeometry = useMemo(() => {
     const steps = 200;
     const activePoints: string[] = [];
@@ -685,12 +767,14 @@ export function InteractiveMap({
     return { activePathD, northExtensionD, southExtensionD, milestonePoints };
   }, [isLandscape, halfW, halfH, canvasWidth, canvasHeight]);
 
-  // Exact pixel coordinate for the viewport-centered 莒光167次 train so it always rides dead-center on the track
   const trainCrossPx =
     (getTrackCrossPercent(scrollProgress) / 100) * (isLandscape ? canvasHeight : canvasWidth);
 
+  const isTrainVisited = visitedIds.includes(TRAIN_167_OBJECT.id);
+  const isBlockVisited = visitedIds.includes(BLOCK_INSTRUMENT_DATA.id);
+
   return (
-    <div className="relative w-full h-full bg-[#2b231d] text-[#FCFAF2] overflow-hidden select-none">
+    <div className="relative w-full h-full bg-[#040617] text-[#FCFAF2] overflow-hidden select-none font-serif">
       {/* ================= FLOATING TOP-LEFT MAP GUIDE BUTTON ('?') ================= */}
       <button
         type="button"
@@ -701,7 +785,7 @@ export function InteractiveMap({
         className={`absolute top-4 left-4 z-30 inline-flex items-center justify-center w-8 h-8 rounded-full backdrop-blur-md border shadow-lg transition-all cursor-pointer hover:scale-105 active:scale-95 ${
           onboardingPhase === 'visible' || onboardingPhase === 'entering'
             ? 'bg-[#F05E1C] border-[#FFBA84] text-[#FCFAF2]'
-            : 'bg-[#0C0C0C]/65 hover:bg-[#F05E1C] border-[#FCFAF2]/20 text-[#FFBA84] hover:text-[#FCFAF2]'
+            : 'bg-[#040617]/80 hover:bg-[#F05E1C] border-[#FCFAF2]/20 text-[#FFBA84] hover:text-[#FCFAF2]'
         }`}
       >
         <HelpCircle className="w-4 h-4" aria-hidden="true" />
@@ -714,26 +798,26 @@ export function InteractiveMap({
           centerOnShengxing(true);
           soundEngine.playSelectClick();
         }}
-        className="absolute top-4 right-4 z-30 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0C0C0C]/65 hover:bg-[#F05E1C] text-[#FCFAF2] text-xs tracking-wider backdrop-blur-md border border-[#FCFAF2]/20 shadow-lg transition-all cursor-pointer hover:scale-105 active:scale-95"
+        className="absolute top-4 right-4 z-30 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#040617]/80 hover:bg-[#F05E1C] text-[#FCFAF2] text-xs tracking-wider backdrop-blur-md border border-[#FCFAF2]/20 shadow-lg transition-all cursor-pointer hover:scale-105 active:scale-95"
         title="視角立即置中勝興車站"
       >
         <RotateCcw className="w-3.5 h-3.5 text-[#FFBA84]" aria-hidden="true" />
-        <span className="font-serif">置中勝興</span>
+        <span>置中勝興</span>
       </button>
 
-      {/* ================= DEBUG MODE FLOATING BANNER (TOGGLED VIA 'D' KEY) ================= */}
+      {/* ================= DEBUG MODE FLOATING BANNER ================= */}
       {isDebugMode && (
         <div className="absolute top-4 left-14 z-30 px-3.5 py-2 bg-[#FFBA84] text-[#0C0C0C] border border-[#0C0C0C]/40 rounded shadow-xl flex items-center gap-2.5 text-xs animate-notice-enter">
           <div className="flex items-center gap-1.5">
             <Move className="w-3.5 h-3.5 text-[#0B346E]" aria-hidden="true" />
-            <span className="font-semibold font-mono">[DEBUG 拖曳模式]</span>
-            <span className="font-mono text-[11px] text-[#0C0C0C]/75">
+            <span className="font-semibold">[DEBUG 拖曳模式]</span>
+            <span className="text-[11px] text-[#0C0C0C]/75">
               {isLandscape ? '橫式' : '直式'}
             </span>
           </div>
 
           {copyFeedback && (
-            <span className="font-mono text-[#0B346E] font-semibold text-[11px]">
+            <span className="text-[#0B346E] font-semibold text-[11px]">
               {copyFeedback}
             </span>
           )}
@@ -742,7 +826,7 @@ export function InteractiveMap({
             <button
               type="button"
               onClick={handleCopyJSON}
-              className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#0C0C0C] text-[#FCFAF2] hover:bg-[#0B346E] transition-colors rounded text-[11px] font-mono cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#0C0C0C] text-[#FCFAF2] hover:bg-[#0B346E] transition-colors rounded text-[11px] cursor-pointer"
             >
               <Copy className="w-3 h-3" aria-hidden="true" />
               <span>複製 JSON</span>
@@ -765,12 +849,12 @@ export function InteractiveMap({
         </div>
       )}
 
-      {/* ================= DIRECTION INDICATORS AT VIEWPORT EDGES (4s intro fade + directional reveal) ================= */}
+      {/* ================= DIRECTION INDICATORS AT VIEWPORT EDGES ================= */}
       {isLandscape ? (
         <>
           <div
             aria-hidden={!showNorthHint}
-            className={`pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 z-20 px-2 py-3 bg-[#0C0C0C]/75 backdrop-blur-xs border border-[#FCFAF2]/15 text-[11px] tracking-[0.16em] text-[#FFBA84] writing-vertical-rl flex items-center justify-center transition-opacity duration-700 ease-out ${
+            className={`pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 z-20 px-2 py-3 bg-[#040617]/85 backdrop-blur-xs border border-[#FCFAF2]/15 text-[11px] tracking-[0.16em] text-[#FFBA84] writing-vertical-rl flex items-center justify-center transition-opacity duration-700 ease-out ${
               showNorthHint ? 'opacity-100' : 'opacity-0'
             }`}
           >
@@ -778,7 +862,7 @@ export function InteractiveMap({
           </div>
           <div
             aria-hidden={!showSouthHint}
-            className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 z-20 px-2 py-3 bg-[#0C0C0C]/75 backdrop-blur-xs border border-[#FCFAF2]/15 text-[11px] tracking-[0.16em] text-[#FFBA84] writing-vertical-rl flex items-center justify-center transition-opacity duration-700 ease-out ${
+            className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 z-20 px-2 py-3 bg-[#040617]/85 backdrop-blur-xs border border-[#FCFAF2]/15 text-[11px] tracking-[0.16em] text-[#FFBA84] writing-vertical-rl flex items-center justify-center transition-opacity duration-700 ease-out ${
               showSouthHint ? 'opacity-100' : 'opacity-0'
             }`}
           >
@@ -789,7 +873,7 @@ export function InteractiveMap({
         <>
           <div
             aria-hidden={!showNorthHint}
-            className={`pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 z-20 px-3 py-1 bg-[#0C0C0C]/75 backdrop-blur-xs border border-[#FCFAF2]/15 text-[11px] tracking-[0.16em] text-[#FFBA84] whitespace-nowrap transition-opacity duration-700 ease-out ${
+            className={`pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 z-20 px-3 py-1 bg-[#040617]/85 backdrop-blur-xs border border-[#FCFAF2]/15 text-[11px] tracking-[0.16em] text-[#FFBA84] whitespace-nowrap transition-opacity duration-700 ease-out ${
               showNorthHint ? 'opacity-100' : 'opacity-0'
             }`}
           >
@@ -797,7 +881,7 @@ export function InteractiveMap({
           </div>
           <div
             aria-hidden={!showSouthHint}
-            className={`pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 z-20 px-3 py-1 bg-[#0C0C0C]/75 backdrop-blur-xs border border-[#FCFAF2]/15 text-[11px] tracking-[0.16em] text-[#FFBA84] whitespace-nowrap transition-opacity duration-700 ease-out ${
+            className={`pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 z-20 px-3 py-1 bg-[#040617]/85 backdrop-blur-xs border border-[#FCFAF2]/15 text-[11px] tracking-[0.16em] text-[#FFBA84] whitespace-nowrap transition-opacity duration-700 ease-out ${
               showSouthHint ? 'opacity-100' : 'opacity-0'
             }`}
           >
@@ -806,12 +890,12 @@ export function InteractiveMap({
         </>
       )}
 
-      {/* ================= FIRST-VISIT EXPLORATION ONBOARDING DIALOG (漸顯漸隱探索導引) ================= */}
+      {/* ================= FIRST-VISIT EXPLORATION ONBOARDING DIALOG ================= */}
       {onboardingPhase !== 'hidden' && (
         <div
           role="status"
           aria-live="polite"
-          className={`pointer-events-auto absolute left-1/2 -translate-x-1/2 z-40 w-[min(90vw,360px)] sm:w-[min(86vw,420px)] bg-[#0C0C0C]/92 backdrop-blur-md border border-[#FFBA84]/50 text-[#FCFAF2] shadow-[0_14px_40px_rgba(0,0,0,0.78)] transition-all duration-700 ease-out ${
+          className={`pointer-events-auto absolute left-1/2 -translate-x-1/2 z-40 w-[min(90vw,360px)] sm:w-[min(86vw,420px)] bg-[#040617]/92 backdrop-blur-md border border-[#FFBA84]/50 text-[#FCFAF2] shadow-[0_14px_40px_rgba(0,0,0,0.8)] transition-all duration-700 ease-out ${
             isLandscape ? 'top-5' : 'top-14'
           } ${
             onboardingPhase === 'visible'
@@ -844,7 +928,46 @@ export function InteractiveMap({
         </div>
       )}
 
-      {/* ================= ⑫ CENTERED MOVING TRAIN (鎖定鐵路正中央 · 隨滑動沿鐵軌行駛) ================= */}
+      {/* ================= 三段式背景錨點懸浮視窗（漸顯漸隱 · 全襯線字體） ================= */}
+      {onboardingPhase === 'hidden' && activeContextAnchor && (
+        <div
+          role="region"
+          aria-label="舊山線歷史背景錨點"
+          className={`pointer-events-auto absolute left-1/2 -translate-x-1/2 z-35 w-[min(90vw,380px)] sm:w-[min(86vw,440px)] bg-[#040617]/92 backdrop-blur-md border border-[#FFBA84]/45 text-[#FCFAF2] shadow-[0_14px_40px_rgba(0,0,0,0.85)] transition-all duration-700 ease-out ${
+            isLandscape ? 'top-5' : 'top-14'
+          } ${
+            anchorVisible
+              ? 'opacity-100 translate-y-0'
+              : 'opacity-0 -translate-y-2 pointer-events-none'
+          }`}
+        >
+          <div className="h-[2px] bg-gradient-to-r from-[#F05E1C] via-[#FFBA84] to-transparent" />
+          <div className="px-4 py-3 flex items-start gap-3">
+            <Compass className="w-4 h-4 text-[#FFBA84] shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] tracking-[0.16em] text-[#FFBA84]/85">
+                {activeContextAnchor.tag}
+              </p>
+              <p className="mt-0.5 text-xs sm:text-sm tracking-[0.1em] text-[#FCFAF2]">
+                {activeContextAnchor.title}
+              </p>
+              <p className="mt-1 text-[11px] sm:text-xs leading-[1.75] tracking-[0.04em] text-[#FCFAF2]/80">
+                {activeContextAnchor.description}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={dismissContextAnchor}
+              aria-label="關閉歷史背景提示"
+              className="shrink-0 inline-flex items-center justify-center w-6 h-6 text-[#FCFAF2]/55 hover:text-[#FFBA84] transition-colors cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ================= ⑫ CENTERED MOVING TRAIN ================= */}
       <div
         ref={trainOverlayRef}
         className="pointer-events-none absolute top-0 left-0 z-25 overflow-hidden"
@@ -867,6 +990,12 @@ export function InteractiveMap({
               : { left: `${trainCrossPx}px`, top: `${halfH}px` }
           }
         >
+          {isTrainVisited && (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-0.5 -right-0.5 z-10 w-2 h-2 rounded-full bg-[#F05E1C] ring-2 ring-[#040617]"
+            />
+          )}
           <MapIconImage
             iconFile={TRAIN_167_OBJECT.mapIcon || PUBLIC_ASSETS.images.uiTrain167}
             alt="莒光167次"
@@ -889,34 +1018,19 @@ export function InteractiveMap({
           isLandscape ? 'overflow-x-auto overflow-y-hidden' : 'overflow-y-auto overflow-x-hidden'
         } cursor-grab active:cursor-grabbing`}
       >
-        {/* Full Map Canvas (Active Route + Half-Viewport Faded North & South Track Extensions) */}
+        {/* Full Map Canvas — #040617 深藍色繁星固定原位閃爍夜空畫布 */}
         <div
-          className="relative"
+          className="relative night-sky-canvas"
           style={{
             width: `${canvasWidth}px`,
             height: `${canvasHeight}px`,
-            backgroundColor: '#2b231d',
-            backgroundImage: bgTextureUrl
-              ? `url("${bgTextureUrl}"), radial-gradient(circle at 50% 50%, #46392f 0%, #2f251d 55%, #18120e 100%)`
-              : 'radial-gradient(circle at 50% 50%, #46392f 0%, #2f251d 55%, #18120e 100%)',
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
           }}
         >
-          {/* Subtle Archival Surveyor Grid Overlay */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 opacity-25"
-            style={{
-              backgroundImage: `
-                linear-gradient(to right, rgba(252, 250, 242, 0.03) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(252, 250, 242, 0.03) 1px, transparent 1px)
-              `,
-              backgroundSize: '80px 80px, 80px 80px',
-            }}
-          />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 starfield-layer-1" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 starfield-layer-2" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 starfield-layer-3" />
 
-          {/* ================= CONTINUOUS RAILWAY TRACK SVG (含北端三義外＆南端豐原外淡色延伸) ================= */}
+          {/* ================= CONTINUOUS RAILWAY TRACK SVG ================= */}
           <svg
             width={canvasWidth}
             height={canvasHeight}
@@ -924,7 +1038,6 @@ export function InteractiveMap({
             viewBox={`0 0 ${canvasWidth} ${canvasHeight}`}
           >
             <defs>
-              {/* Crisp grounded shadow for refined railway depth */}
               <filter
                 id="track-shadow"
                 filterUnits="userSpaceOnUse"
@@ -933,10 +1046,9 @@ export function InteractiveMap({
                 width={canvasWidth}
                 height={canvasHeight}
               >
-                <feDropShadow dx="0" dy="3" stdDeviation="3.5" floodColor="#070504" floodOpacity="0.72" />
+                <feDropShadow dx="0" dy="3" stdDeviation="4" floodColor="#010208" floodOpacity="0.85" />
               </filter>
 
-              {/* North faded extension gradients (dark casing & cream dashes fade smoothly outward) */}
               <linearGradient
                 id="north-casing-fade"
                 gradientUnits="userSpaceOnUse"
@@ -945,9 +1057,9 @@ export function InteractiveMap({
                 x2={isLandscape ? halfW : 0}
                 y2={isLandscape ? 0 : halfH}
               >
-                <stop offset="0%" stopColor="#12100E" stopOpacity="0.05" />
-                <stop offset="65%" stopColor="#12100E" stopOpacity="0.32" />
-                <stop offset="100%" stopColor="#12100E" stopOpacity="0.62" />
+                <stop offset="0%" stopColor="#02030D" stopOpacity="0.05" />
+                <stop offset="65%" stopColor="#02030D" stopOpacity="0.35" />
+                <stop offset="100%" stopColor="#02030D" stopOpacity="0.68" />
               </linearGradient>
               <linearGradient
                 id="north-dash-fade"
@@ -962,7 +1074,6 @@ export function InteractiveMap({
                 <stop offset="100%" stopColor="#F7F3E8" stopOpacity="0.48" />
               </linearGradient>
 
-              {/* South faded extension gradients */}
               <linearGradient
                 id="south-casing-fade"
                 gradientUnits="userSpaceOnUse"
@@ -971,9 +1082,9 @@ export function InteractiveMap({
                 x2={isLandscape ? canvasWidth : 0}
                 y2={isLandscape ? 0 : canvasHeight}
               >
-                <stop offset="0%" stopColor="#12100E" stopOpacity="0.62" />
-                <stop offset="35%" stopColor="#12100E" stopOpacity="0.32" />
-                <stop offset="100%" stopColor="#12100E" stopOpacity="0.05" />
+                <stop offset="0%" stopColor="#02030D" stopOpacity="0.68" />
+                <stop offset="35%" stopColor="#02030D" stopOpacity="0.35" />
+                <stop offset="100%" stopColor="#02030D" stopOpacity="0.05" />
               </linearGradient>
               <linearGradient
                 id="south-dash-fade"
@@ -989,7 +1100,6 @@ export function InteractiveMap({
               </linearGradient>
             </defs>
 
-            {/* --- 1. NORTH FADED CONTINUOUS EXTENSION (三義以北 · 同寬 11px/6px 與等距 16/16 黑白節奏) --- */}
             <path
               d={trackGeometry.northExtensionD}
               fill="none"
@@ -1006,7 +1116,6 @@ export function InteractiveMap({
               strokeLinecap="butt"
             />
 
-            {/* --- 2. SOUTH FADED CONTINUOUS EXTENSION (豐原以南 · 同寬 11px/6px 與等距 16/16 黑白節奏) --- */}
             <path
               d={trackGeometry.southExtensionD}
               fill="none"
@@ -1023,29 +1132,25 @@ export function InteractiveMap({
               strokeLinecap="butt"
             />
 
-            {/* --- 3. ACTIVE OLD MOUNTAIN LINE TRACK (三義 ⟷ 豐原 · 精細對稱外框 2.5px + 16/16 等距黑白鐵道) --- */}
-            {/* Subtle neutral hairline rim to separate dark rail casing cleanly from topographic ground */}
             <path
               d={trackGeometry.activePathD}
               fill="none"
-              stroke="rgba(252, 250, 242, 0.1)"
+              stroke="rgba(186, 218, 255, 0.16)"
               strokeWidth="12.5"
               strokeLinecap="butt"
               strokeLinejoin="round"
             />
 
-            {/* Main dark rail bed casing with soft elevation + contact shadow (2.5px uniform border each side) */}
             <path
               d={trackGeometry.activePathD}
               fill="none"
-              stroke="#12100E"
+              stroke="#02030D"
               strokeWidth="11"
               strokeLinecap="butt"
               strokeLinejoin="round"
               filter="url(#track-shadow)"
             />
 
-            {/* Uniform 1:1 cartographic ivory/black alternating railway dashes (16px white / 16px dark) */}
             <path
               d={trackGeometry.activePathD}
               fill="none"
@@ -1056,16 +1161,15 @@ export function InteractiveMap({
               strokeLinejoin="round"
             />
 
-            {/* Subtle decorative station mileage nodes along the track (non-interactive) */}
             {trackGeometry.milestonePoints.map((pt) => (
               <g key={pt.label}>
-                <circle cx={pt.x} cy={pt.y} r="7" fill="#12100E" stroke="#FFBA84" strokeWidth="2" />
+                <circle cx={pt.x} cy={pt.y} r="7" fill="#02030D" stroke="#FFBA84" strokeWidth="2" />
                 <circle cx={pt.x} cy={pt.y} r="2.5" fill="#F05E1C" />
               </g>
             ))}
           </svg>
 
-          {/* ================= ACTIVE ROUTE CONTAINER (定位 11 個可點擊地圖物件) ================= */}
+          {/* ================= ACTIVE ROUTE CONTAINER ================= */}
           <div
             ref={activeRouteRef}
             className="absolute z-20"
@@ -1090,6 +1194,7 @@ export function InteractiveMap({
               const isDragging = draggingId === obj.id;
               const isDater = obj.id === 'dater-machine';
               const isSignpost = Boolean(obj.isSignpost);
+              const isObjVisited = !isDater && visitedIds.includes(obj.id);
 
               return (
                 <div
@@ -1104,22 +1209,28 @@ export function InteractiveMap({
                   }}
                   className={`absolute -translate-x-1/2 -translate-y-1/2 transition-transform duration-150 ${
                     isDebugMode
-                      ? 'cursor-move ring-2 ring-dashed ring-[#FFBA84] p-1.5 bg-[#0C0C0C]/85 backdrop-blur-xs rounded'
-                      : 'cursor-pointer hover:scale-115 active:scale-95 drop-shadow-[0_4px_12px_rgba(0,0,0,0.8)]'
+                      ? 'cursor-move ring-2 ring-dashed ring-[#FFBA84] p-1.5 bg-[#040617]/85 backdrop-blur-xs rounded'
+                      : 'cursor-pointer hover:scale-115 active:scale-95 drop-shadow-[0_4px_12px_rgba(0,0,0,0.85)]'
                   } ${isDragging ? 'scale-125 z-40' : ''}`}
                   style={{
                     left: `${pos.x}%`,
                     top: `${pos.y}%`,
                   }}
                 >
-                  {/* Debug Coordinate Label (Only in Debug Mode) */}
+                  {/* 已探訪小橘圓點（軋日機不顯示） */}
+                  {!isDebugMode && !isDater && isObjVisited && (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -top-0.5 -right-0.5 z-10 w-2 h-2 rounded-full bg-[#F05E1C] ring-2 ring-[#040617]"
+                    />
+                  )}
+
                   {isDebugMode && (
-                    <div className="absolute -top-7 left-1/2 -translate-x-1/2 px-1.5 py-0.5 bg-[#0C0C0C]/95 text-[#FFBA84] text-[10px] font-mono whitespace-nowrap border border-[#FFBA84] rounded-xs shadow-lg pointer-events-none z-30">
+                    <div className="absolute -top-7 left-1/2 -translate-x-1/2 px-1.5 py-0.5 bg-[#040617]/95 text-[#FFBA84] text-[10px] whitespace-nowrap border border-[#FFBA84] rounded-xs shadow-lg pointer-events-none z-30">
                       {obj.id} ({pos.x}%, {pos.y}%)
                     </div>
                   )}
 
-                  {/* --- ①–⑤ 各站站牌（可點擊開啟彈窗 · sign_*.png / .jpg） --- */}
                   {isSignpost ? (
                     <div
                       className="w-[88px] sm:w-[104px] shrink-0 flex flex-col items-center select-none drop-shadow-md"
@@ -1128,11 +1239,11 @@ export function InteractiveMap({
                       <MapIconImage
                         iconFile={obj.mapIcon}
                         alt={obj.name}
-                        className="w-[88px] sm:w-[104px] h-auto max-w-none shrink-0 object-contain drop-shadow-[0_3px_10px_rgba(0,0,0,0.8)]"
+                        className="w-[88px] sm:w-[104px] h-auto max-w-none shrink-0 object-contain drop-shadow-[0_3px_10px_rgba(0,0,0,0.85)]"
                         fallback={
                           <>
                             <div className="bg-[#FCFAF2] border-2 border-[#0B346E] px-2.5 py-1 text-center min-w-[60px] shadow-md">
-                              <p className="text-[11px] font-serif font-bold tracking-[0.12em] text-[#0C0C0C]">
+                              <p className="text-[11px] font-bold tracking-[0.12em] text-[#0C0C0C]">
                                 {obj.shortName}
                               </p>
                             </div>
@@ -1142,7 +1253,6 @@ export function InteractiveMap({
                       />
                     </div>
                   ) : isDater ? (
-                    /* --- ⑪ 軋日機（點擊開啟軋日儀式 · icon_sx_dater.png / .jpg） --- */
                     <div
                       className="group relative flex items-center justify-center"
                       title="軋日機（點擊壓印紀念車票）"
@@ -1154,16 +1264,11 @@ export function InteractiveMap({
                         fallback={
                           <div className="relative flex items-center justify-center w-11 h-11 rounded-sm bg-[#1A251E] border-2 border-[#FFBA84] text-[#FFBA84] shadow-[0_4px_16px_rgba(0,0,0,0.85)] group-hover:border-[#F05E1C] group-hover:bg-[#25362b] transition-all">
                             <Stamp className="w-5 h-5 text-[#FFBA84]" aria-hidden="true" />
-                            <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
-                              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#F05E1C] opacity-80" />
-                              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#F05E1C]" />
-                            </span>
                           </div>
                         }
                       />
                     </div>
                   ) : obj.id === 'shengxing' ? (
-                    /* --- ⑥ 勝興木造車站（icon_sx_station.png / .jpg） --- */
                     <div
                       className="group relative flex items-center justify-center"
                       title="勝興木造車站 · 402.326m（點擊閱讀故事）"
@@ -1186,7 +1291,6 @@ export function InteractiveMap({
                       />
                     </div>
                   ) : obj.id === 'switchback-track' ? (
-                    /* --- ⑦ 折返式軌道與加掛補機（icon_sx_switchback.png / .jpg） --- */
                     <div
                       className="group relative flex items-center justify-center"
                       title="折返式軌道與加掛補機（點擊閱讀故事）"
@@ -1203,7 +1307,6 @@ export function InteractiveMap({
                       />
                     </div>
                   ) : obj.id === 'elevation-monument' ? (
-                    /* --- ⑨ 海拔 402.326m 紀念碑（icon_sx_monument.png / .jpg） --- */
                     <div
                       className="group relative flex items-center justify-center"
                       title="海拔 402.326m 紀念碑（點擊閱讀故事）"
@@ -1214,13 +1317,12 @@ export function InteractiveMap({
                         className="w-12 h-12 sm:w-14 sm:h-14 object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,0.85)]"
                         fallback={
                           <div className="flex items-center justify-center w-8 h-8 bg-[#242322] border-2 border-[#FFBA84] text-[#FFBA84] shadow-md group-hover:border-[#F05E1C] transition-colors">
-                            <span className="text-[11px] font-serif font-bold">碑</span>
+                            <span className="text-[11px] font-bold">碑</span>
                           </div>
                         }
                       />
                     </div>
                   ) : obj.id === 'camphor-lodge' ? (
-                    /* --- ⑩ 樟腦寮（icon_sx_camphor.png / .jpg） --- */
                     <div
                       className="group relative flex items-center justify-center"
                       title="樟腦寮（點擊閱讀故事）"
@@ -1231,13 +1333,12 @@ export function InteractiveMap({
                         className="w-13 h-13 sm:w-15 sm:h-15 object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,0.85)]"
                         fallback={
                           <div className="flex items-center justify-center w-8 h-8 rounded-sm bg-[#1E3022] border border-[#FFBA84] text-[#FFBA84] shadow-md group-hover:bg-[#28422E] transition-colors">
-                            <span className="text-[11px] font-serif">寮</span>
+                            <span className="text-[11px]">寮</span>
                           </div>
                         }
                       />
                     </div>
                   ) : (
-                    /* --- ⑧ 開天隧道口與警總哨亭（icon_sx_tunnel.png / .jpg） --- */
                     <div
                       className="group relative flex items-center justify-center"
                       title={`${obj.name}（點擊閱讀故事）`}
@@ -1248,7 +1349,7 @@ export function InteractiveMap({
                         className="w-13 h-13 sm:w-15 sm:h-15 object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,0.85)]"
                         fallback={
                           <div className="flex items-center justify-center w-8 h-8 rounded-t-full bg-[#1A1816] border border-[#FFBA84]/70 text-[#FCFAF2] shadow-md group-hover:border-[#F05E1C] transition-colors">
-                            <span className="text-[10px] font-serif text-[#FFBA84]">洞</span>
+                            <span className="text-[10px] text-[#FFBA84]">洞</span>
                           </div>
                         }
                       />
@@ -1261,9 +1362,9 @@ export function InteractiveMap({
         </div>
       </div>
 
-      {/* ================= CORNER 1: DYNAMIC DISTANCE METER (貼齊視窗左側 · 距起點三義) ================= */}
+      {/* ================= CORNER 1: DYNAMIC DISTANCE METER ================= */}
       <div
-        className={`absolute left-0 z-30 flex flex-col justify-between overflow-hidden bg-[#0C0C0C]/90 backdrop-blur-md border border-l-0 border-[#FFBA84]/35 shadow-2xl text-[#FCFAF2] ${
+        className={`absolute left-0 z-30 flex flex-col justify-between overflow-hidden bg-[#040617]/90 backdrop-blur-md border border-l-0 border-[#FFBA84]/35 shadow-2xl text-[#FCFAF2] ${
           isLandscape
             ? 'bottom-5 w-[132px] h-[68px] px-3.5 py-2.5'
             : 'bottom-14 w-[96px] h-[50px] px-2 py-1.5'
@@ -1279,14 +1380,14 @@ export function InteractiveMap({
 
         <div className="flex items-baseline gap-1 leading-none whitespace-nowrap">
           <span
-            className={`font-mono tabular-nums font-semibold tracking-tight text-[#FFBA84] ${
+            className={`tabular-nums font-semibold tracking-tight text-[#FFBA84] ${
               isLandscape ? 'text-2xl' : 'text-base'
             }`}
           >
             {currentDistanceKm.toFixed(1)}
           </span>
           <span
-            className={`font-mono text-[#FCFAF2]/70 ${
+            className={`text-[#FCFAF2]/70 ${
               isLandscape ? 'text-xs' : 'text-[10px]'
             }`}
           >
@@ -1295,7 +1396,7 @@ export function InteractiveMap({
         </div>
       </div>
 
-      {/* ================= CORNER 2: ⑬ FIXED BLOCK INSTRUMENT (右下角 電氣路牌閉塞器圖樣預留) ================= */}
+      {/* ================= CORNER 2: ⑬ FIXED BLOCK INSTRUMENT ================= */}
       <button
         type="button"
         onClick={() => {
@@ -1308,6 +1409,12 @@ export function InteractiveMap({
         title="電氣路牌閉塞器（點擊閱讀介紹）"
         className="absolute bottom-5 right-5 z-30 group cursor-pointer transition-transform duration-200 hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFBA84]"
       >
+        {isBlockVisited && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 right-0 z-10 w-2 h-2 rounded-full bg-[#F05E1C] ring-2 ring-[#040617]"
+          />
+        )}
         <MapIconImage
           iconFile={PUBLIC_ASSETS.images.uiBlockInstrument}
           alt="電氣路牌閉塞器"
@@ -1318,7 +1425,7 @@ export function InteractiveMap({
           }`}
           fallback={
             <div
-              className={`w-20 h-20 sm:w-24 sm:h-24 rounded-lg bg-[#0C0C0C]/75 backdrop-blur-xs border-2 border-dashed flex flex-col items-center justify-center text-center transition-all duration-300 ${
+              className={`w-20 h-20 sm:w-24 sm:h-24 rounded-lg bg-[#040617]/80 backdrop-blur-xs border-2 border-dashed flex flex-col items-center justify-center text-center transition-all duration-300 ${
                 activeBlockSection.status === 'occupied'
                   ? 'block-graphic-occupied'
                   : 'block-graphic-clear'
@@ -1331,7 +1438,7 @@ export function InteractiveMap({
                     : 'bg-[#4ADE80] shadow-[0_0_12px_#4ADE80]'
                 }`}
               />
-              <span className="mt-1.5 text-[10px] tracking-[0.14em] text-[#FCFAF2]/80 font-serif">
+              <span className="mt-1.5 text-[10px] tracking-[0.14em] text-[#FCFAF2]/80">
                 閉塞器預留
               </span>
             </div>
@@ -1339,18 +1446,21 @@ export function InteractiveMap({
         />
       </button>
 
-      {/* ================= MODAL 1: STORY OBJECTS (#FFBA84 CARD · 統一規格彈出視窗) ================= */}
+      {/* ================= MODAL 1: STORY OBJECTS ================= */}
       <StoryCardModal
         object={activeStoryObject}
         onClose={closeActiveModal}
+        onNavigateNext={handleNavigateNextObject}
+        isVisited={activeStoryObject ? visitedIds.includes(activeStoryObject.id) : false}
       />
 
-      {/* ================= MODAL 2: TICKET DATER MACHINE (軋日機儀式) ================= */}
+      {/* ================= MODAL 2: TICKET DATER MACHINE ================= */}
       <TicketDaterModal
         isOpen={isDaterOpen}
         onClose={closeActiveModal}
         hasTicket={hasTicket}
         onOpenTicketMachine={onOpenTicketMachine}
+        onNavigateNext={handleNavigateNextObject}
       />
     </div>
   );

@@ -257,7 +257,7 @@ export function TopNavbar({
               className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3 py-2 text-xs tracking-[0.12em] border border-[#FCFAF2]/20 text-[#FCFAF2]/80 hover:border-[#FFBA84] hover:text-[#FFBA84] transition-colors cursor-pointer whitespace-nowrap"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>開場序幕</span>
+              <span>重回序幕</span>
             </button>
             <button
               type="button"
@@ -268,7 +268,7 @@ export function TopNavbar({
               className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3 py-2 text-xs tracking-[0.12em] border border-[#FCFAF2]/20 text-[#FCFAF2]/80 hover:border-[#FFBA84] hover:text-[#FFBA84] transition-colors cursor-pointer whitespace-nowrap"
             >
               <Ticket className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>售票機</span>
+              <span>自動售票機</span>
             </button>
           </div>
         </div>

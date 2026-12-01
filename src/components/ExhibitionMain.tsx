@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   ChevronDown,
@@ -42,6 +42,16 @@ export function ExhibitionMain({
     ARCHIVE_PLATES[0]?.id ?? ''
   );
   const [archiveQuery, setArchiveQuery] = useState<string>('');
+  const [visitedIds, setVisitedIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    const handleVisitedUpdate = (e: Event) => {
+      const detail = (e as CustomEvent<string[]>).detail;
+      if (Array.isArray(detail)) setVisitedIds(detail);
+    };
+    window.addEventListener('shengxing-visited-updated', handleVisitedUpdate);
+    return () => window.removeEventListener('shengxing-visited-updated', handleVisitedUpdate);
+  }, []);
 
   const filteredPlates = useMemo(() => {
     const trimmed = archiveQuery.trim().toLowerCase();
@@ -50,6 +60,9 @@ export function ExhibitionMain({
     const keywords = trimmed.split(/\s+/).filter(Boolean);
     return indexed.filter(({ plate }) => {
       const searchableText = [
+        plate.archiveNo,
+        plate.locationCode,
+        plate.categoryTag,
         plate.title,
         plate.story,
         plate.walkingTip,
@@ -68,18 +81,17 @@ export function ExhibitionMain({
 
   return (
     <div
-  className={`theme-adaptive bg-[#FCFAF2] text-[#0C0C0C] pt-16 flex flex-col animate-stage-fade-in ${
-    activeTab === 'explore' ? 'h-[100dvh] overflow-hidden' : 'min-h-screen'
-  }`}
->
-
+      className={`theme-adaptive bg-[#FCFAF2] text-[#0C0C0C] pt-16 flex flex-col animate-stage-fade-in font-serif ${
+        activeTab === 'explore' ? 'h-[100dvh] overflow-hidden' : 'min-h-screen'
+      }`}
+    >
       {/* Main Content Area */}
       <main
         className={`flex-1 ${
           activeTab === 'explore' ? 'h-[calc(100dvh-64px)] overflow-hidden' : ''
         }`}
       >
-        {/* ================= TAB 1: 探索舊山線（全螢幕極簡沉浸式地圖） ================= */}
+        {/* ================= TAB 1: 探索舊山線 ================= */}
         {activeTab === 'explore' && (
           <div
             key="tab-explore"
@@ -96,7 +108,7 @@ export function ExhibitionMain({
           </div>
         )}
 
-        {/* ================= TAB 2: 沿線圖鑑（11 項地圖同源手風琴折疊列表＋關鍵字搜尋） ================= */}
+        {/* ================= TAB 2: 沿線圖鑑 ================= */}
         {activeTab === 'archive' && (
           <div
             key="tab-archive"
@@ -139,7 +151,7 @@ export function ExhibitionMain({
                   )}
                 </div>
 
-                <p className="text-xs font-mono tabular-nums tracking-[0.08em] text-[#0C0C0C]/55">
+                <p className="text-xs tabular-nums tracking-[0.08em] text-[#0C0C0C]/55">
                   {archiveQuery.trim()
                     ? `找到 ${filteredPlates.length} / ${ARCHIVE_PLATES.length} 筆符合項目`
                     : `共 ${ARCHIVE_PLATES.length} 筆沿線圖鑑`}
@@ -147,7 +159,7 @@ export function ExhibitionMain({
               </div>
             </header>
 
-            {/* Accordion List（左小圖＋中編號標題＋流暢下拉展開動畫） */}
+            {/* Accordion List */}
             <div className="mt-6 border-t border-[#0C0C0C]/15">
               {filteredPlates.length === 0 ? (
                 <div className="py-16 text-center border-b border-[#0C0C0C]/15">
@@ -169,6 +181,7 @@ export function ExhibitionMain({
                 filteredPlates.map(({ plate, index }) => {
                   const isExpanded = expandedPlateId === plate.id;
                   const orderLabel = String(index + 1).padStart(2, '0');
+                  const isVisited = plate.id !== 'dater-machine' && visitedIds.includes(plate.id);
                   return (
                     <article
                       key={plate.id}
@@ -184,7 +197,6 @@ export function ExhibitionMain({
                         }`}
                       >
                         <div className="flex items-center gap-4 min-w-0">
-                          {/* 最左側：小圖預留框（自動套用地圖小圖 .png / .jpg） */}
                           <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-md overflow-hidden border border-[#0C0C0C]/15 bg-[#0C0C0C]/5 shrink-0 p-1 flex items-center justify-center">
                             <ResilientImage
                               src={plate.thumbnail || plate.image}
@@ -196,15 +208,28 @@ export function ExhibitionMain({
                             />
                           </div>
 
-                          {/* 中間：編號、里程與名稱 */}
                           <div className="min-w-0">
-                            <div className="flex items-center gap-2 text-xs font-mono tabular-nums text-[#F05E1C]">
-                              <span>{orderLabel}</span>
-                              {plate.kmMark && (
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs tabular-nums tracking-[0.06em] text-[#F05E1C]">
+                              <span>{plate.archiveNo || orderLabel}</span>
+                              {(plate.locationCode || plate.kmMark) && (
                                 <>
-                                  <span className="text-[#0C0C0C]/25">·</span>
-                                  <span className="font-semibold">{plate.kmMark}</span>
+                                  <span className="text-[#0C0C0C]/25">|</span>
+                                  <span className="text-[#0C0C0C]/65">
+                                    {plate.locationCode || plate.kmMark}
+                                  </span>
                                 </>
+                              )}
+                              {plate.categoryTag && (
+                                <>
+                                  <span className="text-[#0C0C0C]/25">|</span>
+                                  <span className="text-[#0C0C0C]/65">{plate.categoryTag}</span>
+                                </>
+                              )}
+                              {isVisited && (
+                                <span
+                                  className="inline-block w-1.5 h-1.5 rounded-full bg-[#F05E1C] ml-1"
+                                  aria-hidden="true"
+                                />
                               )}
                             </div>
                             <h2 className="mt-0.5 text-lg sm:text-xl tracking-[0.1em] font-normal text-[#0C0C0C] truncate">
@@ -213,7 +238,6 @@ export function ExhibitionMain({
                           </div>
                         </div>
 
-                        {/* 最右側：下拉展開箭頭 */}
                         <div className="inline-flex items-center gap-2 text-xs tracking-[0.14em] text-[#0C0C0C]/65 shrink-0">
                           <span className="hidden sm:inline">
                             {isExpanded ? '收合內容' : '展開檔案'}
@@ -227,7 +251,6 @@ export function ExhibitionMain({
                         </div>
                       </button>
 
-                      {/* 展開／收合動畫容器（CSS Grid 高度平順展開 + 淡入微移） */}
                       <div
                         id={`archive-panel-${plate.id}`}
                         aria-hidden={!isExpanded}
@@ -243,7 +266,6 @@ export function ExhibitionMain({
                               isExpanded ? 'translate-y-0' : '-translate-y-3'
                             }`}
                           >
-                            {/* 1. 大圖（自動套用 scene_*.jpg / .png） */}
                             <div className="md:col-span-5">
                               <div className="aspect-[4/3] w-full overflow-hidden border border-[#0C0C0C]/15 bg-[#1C1A18]">
                                 <ResilientImage
@@ -257,19 +279,16 @@ export function ExhibitionMain({
                               </div>
                             </div>
 
-                            {/* 2. 小故事、3. 散步提示、4. 參考資料來源 */}
                             <div className="md:col-span-7 flex flex-col justify-between gap-5">
-                              {/* 小故事 */}
                               <div>
                                 <p className="text-xs font-semibold tracking-[0.16em] text-[#F05E1C]">
-                                  小故事
+                                  故事簡介
                                 </p>
                                 <p className="mt-2 text-[15px] leading-[1.9] text-[#0C0C0C]/85 whitespace-pre-line">
                                   {plate.story}
                                 </p>
                               </div>
 
-                              {/* 散步提示 */}
                               {plate.walkingTip && (
                                 <div className="p-4 bg-[#FFBA84]/15 border-l-3 border-[#F05E1C]">
                                   <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.14em] text-[#F05E1C]">
@@ -282,7 +301,6 @@ export function ExhibitionMain({
                                 </div>
                               )}
 
-                              {/* 參考資料來源 */}
                               {plate.source && (
                                 <div className="pt-4 border-t border-[#0C0C0C]/15 flex items-start gap-2 text-xs text-[#0C0C0C]/65">
                                   <BookOpen
@@ -291,7 +309,7 @@ export function ExhibitionMain({
                                   />
                                   <p className="leading-relaxed">
                                     <span className="text-[#0C0C0C]/85 font-medium">
-                                      參考資料來源：
+                                      參考資料：
                                     </span>
                                     {plate.source}
                                   </p>
@@ -320,31 +338,26 @@ export function ExhibitionMain({
               <div className="mt-4 flex flex-wrap items-center gap-2 text-xs tracking-[0.14em] text-[#0C0C0C]/60">
                 <span>「回憶舊山線」線上展覽</span>
                 <span aria-hidden="true">·</span>
-                <span className="font-mono tabular-nums">2026.12.15</span>
+                <span className="tabular-nums">2026.12.15</span>
               </div>
             </header>
 
-            {/* Asymmetric 70/30 Editorial Essay Layout */}
             <div className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-12">
-              {/* Main Curatorial Essay */}
               <div className="lg:col-span-7 space-y-6 text-base leading-[1.9] text-[#0C0C0C]/85 max-w-2xl">
                 <p>
-                  1998 年 9 月 23 日晚間 21:10，隨著山線雙軌新線完工通車，臺鐵莒光號 167 次南下列車成為最後一班停靠勝興車站的定期列車。自 1908 年縱貫線全線貫通以來，舊山線穿越苗栗與台中交界的崇山峻嶺，承載了九十年間無數旅人、林業物產與地方聚落的悲歡離合。
+                  1998年9月23日晚間21:10，隨著山線雙軌新線完工通車，臺鐵莒光號167次南下列車成為最後一班停靠勝興車站的定期列車。自1908年縱貫線全線貫通以來，舊山線穿越苗栗與台中交界的崇山峻嶺，承載了九十年間無數旅人、林業物產與地方聚落的悲歡離合。
                 </p>
 
-                {/* Editorial Pull Quote — Top/Bottom hairline dividers */}
                 <blockquote className="my-8 py-6 border-t border-b border-[#0C0C0C]/20 text-xl sm:text-2xl leading-[1.65] tracking-[0.1em] text-[#0C0C0C]">
-                  「鐵道停駛之後，月台並未真正沉寂；每一張車票、每一道磚拱與夜風，都在替這座山城保存時間的刻度。」
+                  「鐵道停駛之後，月台並未真正沉寂；每一張車票、每一道磚拱與夜風，都替這座山城保存了時間的刻度。」
                 </blockquote>
 
                 <p>
-                  《167次-勝興》以線上互動策展為載體，試圖將歷史文獻轉化為具身化的時間旅程：觀展者從漆黑夜色中的直式序幕啟程，走近記憶裡的台鐵舊式自動售票機，親手點選那張僅通往 1998 年秋夜的「台北 → 勝興」莒光號全票，隨著車票緩緩吐出，正式踏入舊山線的沿線地景與文化檔案。
+                  《167次-勝興》以線上互動策展為載體，試圖將歷史資料轉化為具身化的時間旅程：觀展者從漆黑夜色中的序幕啟程，走進記憶裡的台鐵舊式自動售票機，親手點選那張通往1998年秋夜的「台北 → 勝興」南下莒光號車票。隨著車票緩緩吐出，正式踏入舊山線的沿線地景與文化檔案。
                 </p>
               </div>
 
-              {/* Right Margin Metadata & Credits Rail */}
               <aside className="lg:col-span-5 space-y-8">
-                {/* Curatorial Team Credits */}
                 <div className="border-t border-[#0C0C0C] pt-5">
                   <h2 className="text-sm tracking-[0.2em] text-[#F05E1C]">策展製作團隊</h2>
                   <dl className="mt-5 divide-y divide-[#0C0C0C]/12">
@@ -406,7 +419,7 @@ export function ExhibitionMain({
                 const content = (
                   <div className="w-full mx-0 box-border py-6 px-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors group-hover:bg-[#FFBA84]/12">
                     <div className="flex items-baseline gap-4 min-w-0">
-                      <span className="text-xs font-mono tabular-nums text-[#F05E1C] shrink-0">
+                      <span className="text-xs tabular-nums text-[#F05E1C] shrink-0">
                         {String(idx + 1).padStart(2, '0')}
                       </span>
                       <div className="min-w-0">
@@ -426,7 +439,7 @@ export function ExhibitionMain({
                           <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                         </span>
                       ) : (
-                        <span className="text-[#0C0C0C]/40 font-mono">連結待補</span>
+                        <span className="text-[#0C0C0C]/40">連結待補</span>
                       )}
                     </div>
                   </div>
@@ -454,12 +467,11 @@ export function ExhibitionMain({
         )}
       </main>
 
-      {/* ================= EXHIBITION FOOTER (With Full Credits & Copyright) ================= */}
+      {/* ================= EXHIBITION FOOTER ================= */}
       {activeTab !== 'explore' && (
         <footer className="bg-[#0C0C0C] text-[#FCFAF2] border-t border-[#FCFAF2]/10 mt-16">
           <div className="max-w-[1240px] mx-auto px-5 sm:px-8 py-12">
             <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-[#FCFAF2]/15">
-              {/* Brand & Exhibition Statement */}
               <div className="md:col-span-3">
                 <p className="text-xl tracking-[0.22em] text-[#FCFAF2]">
                   167次<span className="text-[#F05E1C]">-</span>勝興
@@ -469,7 +481,6 @@ export function ExhibitionMain({
                 </p>
               </div>
 
-              {/* Required Curatorial Team Credits */}
               <div className="md:col-span-5 space-y-2.5 text-sm">
                 <p className="text-xs tracking-[0.2em] text-[#FFBA84]">製作與策展</p>
                 <p className="text-[#FCFAF2]/90 tracking-[0.08em]">
@@ -482,7 +493,6 @@ export function ExhibitionMain({
                 </p>
               </div>
 
-              {/* Quick Navigation */}
               <div className="md:col-span-4 flex flex-col items-start md:items-end justify-start gap-4">
                 <div className="flex flex-wrap md:justify-end gap-x-5 gap-y-2 text-xs tracking-[0.14em] text-[#FCFAF2]/75">
                   {NAV_ITEMS.map((item) => (
@@ -501,7 +511,6 @@ export function ExhibitionMain({
               </div>
             </div>
 
-            {/* Copyright Bottom Line */}
             <div className="pt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs tracking-[0.1em] text-[#FCFAF2]/50">
               <p>©2026《167次-勝興》線上策展團隊 All Rights Reserved.</p>
             </div>

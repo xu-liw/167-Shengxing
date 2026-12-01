@@ -1,6 +1,4 @@
 // 《167次-勝興》舊山線線上策展資料集
-// 嚴格對應 13 個核心物件（地圖互動物件與「02. 沿線圖鑑」完全同源、僅收錄此 13 項）
-// 圖片檔案上傳至 /public/images/ 後會自動套用，且同時支援 .png 與 .jpg 格式
 export const MAINTENANCE_MODE = true;
 
 import shengxingNightImg from '../assets/images/shengxing_night_station_1795101028819.jpg';
@@ -43,14 +41,47 @@ export const NAV_ITEMS = [
 ];
 
 /**
+ * 三段式舊山線歷史背景錨點（隨列車行駛進度 t ∈ [0, 1] 觸發懸浮視窗漸顯漸隱）
+ */
+export const ROUTE_CONTEXT_ANCHORS = [
+  {
+    id: 'anchor-north',
+    range: [0.0, 0.25],
+    tag: '01 / 03',
+    title: '1908 · 縱貫線最後一哩路',
+    description:
+      '坡度高達千分之 25、穿越連續隧道與高架橋，舊山線曾是臺灣鐵道工程最險峻的爬坡路段。',
+  },
+  {
+    id: 'anchor-center',
+    range: [0.27, 0.62],
+    tag: '02 / 03',
+    title: '海拔 402.326M · 西部縱貫鐵路最高點',
+    description:
+      '列車攀升至勝興站頂點，在群山環抱的十六份聚落交會，寫下山城與鐵道共生的九十年記憶。',
+  },
+  {
+    id: 'anchor-south',
+    range: [0.64, 1.01],
+    tag: '03 / 03',
+    title: '1998.09.23 21:10 · 末班車駛離之後',
+    description:
+      '隨山線雙軌新線通車，莒光號 167 次成為最後一班停靠勝興的定期列車，舊山線自此凝結為文化地景。',
+  },
+];
+
+/**
  * 舊山線 11 個定位於地圖軌跡上的可點擊物件（加上第 12 項畫面中心移動列車、第 13 項右下角電氣閉塞器，共計 13 項）
- * 座標基準：0% = 北端三義站，100% = 南端豐原站（勝興核心位於 36%）
- * 五座車站站牌標示距離舊山線三義起點里程（0K+000 ~ 23K+600），全站已移除海拔高度欄位。
+ * 統一補齊策展檔案規格：archiveNo、locationCode、categoryTag、nextStopId
  */
 export const MAP_OBJECTS = [
   // --- ① 三義車站 ---
   {
     id: 'sign-sanyi',
+    archiveNo: 'FILE 167-01',
+    locationCode: '0K+000 · 三義起點',
+    categoryTag: '沿線車站',
+    nextStopId: 'camphor-lodge',
     name: '三義車站',
     shortName: '三義',
     subtitle: '木出名堂，藝鳴驚人',
@@ -79,6 +110,10 @@ export const MAP_OBJECTS = [
   // --- ⑦ 折返式軌道與加掛補機 ---
   {
     id: 'switchback-track',
+    archiveNo: 'FILE 167-07',
+    locationCode: 'K166+800 · 勝興北側',
+    categoryTag: '山險與工程',
+    nextStopId: 'tunnel-2',
     name: '折返式軌道與加掛補機',
     shortName: '折返軌道',
     subtitle: '退一步，海闊鐵道',
@@ -104,6 +139,10 @@ export const MAP_OBJECTS = [
   // --- ⑨ 海拔 402.326m 紀念碑 ---
   {
     id: 'elevation-monument',
+    archiveNo: 'FILE 167-09',
+    locationCode: '5K+000 · 海拔 402.326M',
+    categoryTag: '山險與工程',
+    nextStopId: 'shengxing',
     name: '海拔 402.326m 紀念碑',
     shortName: '海拔紀念碑',
     subtitle: '臺鐵之巔',
@@ -129,6 +168,10 @@ export const MAP_OBJECTS = [
   // --- ⑥ 勝興木造車站 ---
   {
     id: 'shengxing',
+    archiveNo: 'FILE 167-06',
+    locationCode: '5K+000 · 勝興站房',
+    categoryTag: '山城與聚落',
+    nextStopId: 'sign-shengxing',
     name: '勝興木造車站',
     shortName: '勝興',
     subtitle: '榫手拈來，木可取代',
@@ -155,6 +198,10 @@ export const MAP_OBJECTS = [
   // --- ② 勝興車站 ---
   {
     id: 'sign-shengxing',
+    archiveNo: 'FILE 167-02',
+    locationCode: '5K+000 · 十六份聚落',
+    categoryTag: '沿線車站',
+    nextStopId: 'dater-machine',
     name: '勝興車站',
     shortName: '勝興',
     subtitle: '車站退休後的日子',
@@ -183,6 +230,10 @@ export const MAP_OBJECTS = [
   // --- ⑪ 軋日機 ---
   {
     id: 'dater-machine',
+    archiveNo: 'FILE 167-11',
+    locationCode: '5K+000 · 售票窗口',
+    categoryTag: '行車號誌與設備',
+    nextStopId: 'block-instrument',
     name: '軋日機',
     shortName: '軋日機',
     subtitle: '軋出時光，印下回憶',
@@ -208,6 +259,10 @@ export const MAP_OBJECTS = [
   // --- ⑩ 樟腦寮 ---
   {
     id: 'camphor-lodge',
+    archiveNo: 'FILE 167-10',
+    locationCode: '3K+800 · 十六份山徑',
+    categoryTag: '山城與聚落',
+    nextStopId: 'elevation-monument',
     name: '樟腦寮',
     shortName: '樟腦寮',
     subtitle: '一擔樟腦走天下',
@@ -233,6 +288,10 @@ export const MAP_OBJECTS = [
   // --- ⑧ 開天隧道口與警總哨亭 ---
   {
     id: 'tunnel-2',
+    archiveNo: 'FILE 167-08',
+    locationCode: '5K+600 · 二號隧道',
+    categoryTag: '山險與工程',
+    nextStopId: 'sign-taian',
     name: '開天隧道口與警總哨亭',
     shortName: '開天隧道',
     subtitle: '晴雨兩重天',
@@ -258,6 +317,10 @@ export const MAP_OBJECTS = [
   // --- ③ 泰安車站 ---
   {
     id: 'sign-taian',
+    archiveNo: 'FILE 167-03',
+    locationCode: '13K+600 · 大安溪谷',
+    categoryTag: '沿線車站',
+    nextStopId: 'sign-houli',
     name: '泰安車站',
     shortName: '泰安',
     subtitle: '爬樓順便搭火車',
@@ -286,6 +349,10 @@ export const MAP_OBJECTS = [
   // --- ④ 后里車站 ---
   {
     id: 'sign-houli',
+    archiveNo: 'FILE 167-04',
+    locationCode: '15K+900 · 后里台地',
+    categoryTag: '沿線車站',
+    nextStopId: 'sign-fengyuan',
     name: '后里車站',
     shortName: '后里',
     subtitle: '百年好橋',
@@ -314,6 +381,10 @@ export const MAP_OBJECTS = [
   // --- ⑤ 豐原車站 ---
   {
     id: 'sign-fengyuan',
+    archiveNo: 'FILE 167-05',
+    locationCode: '23K+600 · 舊山線南端',
+    categoryTag: '沿線車站',
+    nextStopId: 'train-167',
     name: '豐原車站',
     shortName: '豐原',
     subtitle: '豐富山城，一路豐收',
@@ -345,6 +416,10 @@ export const MAP_OBJECTS = [
  */
 export const TRAIN_167_OBJECT = {
   id: 'train-167',
+  archiveNo: 'FILE 167-12',
+  locationCode: '1998.09.23 21:10',
+  categoryTag: '末班車紀實',
+  nextStopId: 'sign-sanyi',
   name: '莒光167次',
   shortName: '167 次莒光號',
   subtitle: '1998.09.23 21:10 末班列車',
@@ -372,6 +447,10 @@ export const TRAIN_167_OBJECT = {
  */
 export const BLOCK_INSTRUMENT_DATA = {
   id: 'block-instrument',
+  archiveNo: 'FILE 167-13',
+  locationCode: '單線閉塞區間',
+  categoryTag: '行車號誌與設備',
+  nextStopId: 'switchback-track',
   name: '電氣路牌閉塞器',
   shortName: '電氣閉塞器',
   subtitle: '有牌有保庇，沒牌免走',
@@ -398,9 +477,6 @@ export const MAP_STATIONS = MAP_OBJECTS.filter(
   (item) => item.type === 'station' || item.type === 'signpost'
 );
 
-/**
- * 右下角單軌電氣路牌閉塞器區間定義（對應 0% 三義 → 36% 勝興 → 70% 泰安 → 86% 后里 → 100% 豐原）
- */
 export const BLOCK_SECTIONS = [
   {
     id: 'sec-1',
@@ -450,9 +526,6 @@ export const BLOCK_SECTIONS = [
 
 export const OLD_MOUNTAIN_STOPS = [];
 
-/**
- * 「02. 沿線圖鑑」13 個核心項目（與「探索舊山線」地圖彈窗 100% 同步，嚴格僅此 13 項）
- */
 const ARCHIVE_ITEM_ORDER = [
   'sign-sanyi',         // 01. 三義車站
   'sign-shengxing',     // 02. 勝興車站
@@ -465,20 +538,27 @@ const ARCHIVE_ITEM_ORDER = [
   'elevation-monument', // 09. 海拔 402.326m 紀念碑
   'camphor-lodge',      // 10. 樟腦寮
   'dater-machine',      // 11. 軋日機
-  'train-167',          // 12. 莒光號列車正面
+  'train-167',          // 12. 莒光167次
   'block-instrument',   // 13. 電氣路牌閉塞器
 ];
 
-const ARCHIVE_SOURCE_MAP = new Map([
-  ...MAP_OBJECTS.map((item) => [item.id, item]),
-  [TRAIN_167_OBJECT.id, TRAIN_167_OBJECT],
-  [BLOCK_INSTRUMENT_DATA.id, BLOCK_INSTRUMENT_DATA],
-]);
+export const ALL_EXHIBITION_OBJECTS = [
+  ...MAP_OBJECTS,
+  TRAIN_167_OBJECT,
+  BLOCK_INSTRUMENT_DATA,
+];
+
+const ARCHIVE_SOURCE_MAP = new Map(
+  ALL_EXHIBITION_OBJECTS.map((item) => [item.id, item])
+);
 
 export const ARCHIVE_PLATES = ARCHIVE_ITEM_ORDER.map((id) => {
   const item = ARCHIVE_SOURCE_MAP.get(id);
   return {
     id: item.id,
+    archiveNo: item.archiveNo || '',
+    locationCode: item.locationCode || '',
+    categoryTag: item.categoryTag || '',
     title: item.name,
     subtitle: item.subtitle || '',
     kmMark: item.kmMark || '',

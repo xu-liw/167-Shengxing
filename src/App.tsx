@@ -15,7 +15,6 @@ import {
 import { soundEngine } from './utils/soundEngine';
 
 export default function App() {
-  // 網址加上 ?preview=1 可在維護期間繞過公告直接預覽全站
   const isBypassPreview =
     typeof window !== 'undefined' &&
     new URLSearchParams(window.location.search).get('preview') === '1';

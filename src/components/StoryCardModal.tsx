@@ -1,17 +1,23 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { BookOpen, Footprints, X } from 'lucide-react';
-import { MapObject } from '../data/exhibitionData';
+import { ArrowRight, BookOpen, Footprints, X } from 'lucide-react';
+import { ALL_EXHIBITION_OBJECTS, MapObject } from '../data/exhibitionData';
+import { soundEngine } from '../utils/soundEngine';
 import { ResilientImage } from './ResilientImage';
 
 interface StoryCardModalProps {
   object: MapObject | null;
   onClose: () => void;
+  onNavigateNext?: (nextId: string) => void;
+  isVisited?: boolean;
 }
 
-export function StoryCardModal({ object, onClose }: StoryCardModalProps) {
-  // Local failsafe so clicking X / 返回地圖 / backdrop / Escape ALWAYS dismisses immediately,
-  // even if parent history.back() fails or stalls inside an iframe / tab switch.
+export function StoryCardModal({
+  object,
+  onClose,
+  onNavigateNext,
+  isVisited = false,
+}: StoryCardModalProps) {
   const [dismissedId, setDismissedId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -37,6 +43,11 @@ export function StoryCardModal({ object, onClose }: StoryCardModalProps) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [object, dismissedId, onClose]);
 
+  const nextObject = useMemo(() => {
+    if (!object?.nextStopId) return null;
+    return ALL_EXHIBITION_OBJECTS.find((item) => item.id === object.nextStopId) ?? null;
+  }, [object?.nextStopId]);
+
   if (!object || dismissedId === object.id || typeof document === 'undefined') {
     return null;
   }
@@ -46,24 +57,42 @@ export function StoryCardModal({ object, onClose }: StoryCardModalProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="story-modal-title"
-      className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-[#0C0C0C]/80 backdrop-blur-xs animate-stage-fade-in"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-[#0C0C0C]/80 backdrop-blur-xs animate-stage-fade-in font-serif"
       onClick={handleClose}
     >
-      {/* #FFBA84 Warm Apricot Framed Card Modal */}
       <div
-  className="theme-adaptive relative flex flex-col bg-[#FCFAF2] text-[#0C0C0C] w-full max-w-2xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[90dvh] overflow-hidden border-3 border-[#FFBA84] shadow-[0_20px_60px_rgba(0,0,0,0.6)]"
-  onClick={(e) => e.stopPropagation()}
->
-
+        className="theme-adaptive relative flex flex-col bg-[#FCFAF2] text-[#0C0C0C] w-full max-w-2xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[90dvh] overflow-hidden border-3 border-[#FFBA84] shadow-[0_20px_60px_rgba(0,0,0,0.6)] font-serif"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Top Apricot & Juguang Dual Accent Stripe */}
         <div className="h-2.5 bg-[#FFBA84] shrink-0" />
         <div className="h-1 bg-[#F05E1C] shrink-0" />
 
-        {/* Always-Accessible Modal Top Bar with Close Button */}
+        {/* Modal Top Bar: 檔案規格標頭 + 純橘點（無「已探訪」文字）+ 關閉鈕 */}
         <div className="shrink-0 flex items-center justify-between gap-3 px-5 sm:px-8 pt-4 pb-3 border-b border-[#0C0C0C]/15 bg-[#FCFAF2]">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-mono tabular-nums text-[#0C0C0C]/70 min-w-0">
-            {object.kmMark && (
-              <span className="text-[#F05E1C] font-semibold">{object.kmMark}</span>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums tracking-[0.08em] text-[#0C0C0C]/75 min-w-0">
+            {object.archiveNo && (
+              <span className="text-[#F05E1C] font-semibold">
+                {object.archiveNo}
+              </span>
+            )}
+            {object.locationCode && (
+              <>
+                <span className="text-[#0C0C0C]/30">|</span>
+                <span>{object.locationCode}</span>
+              </>
+            )}
+            {object.categoryTag && (
+              <>
+                <span className="text-[#0C0C0C]/30">|</span>
+                <span>{object.categoryTag}</span>
+              </>
+            )}
+            {isVisited && (
+              <span
+                className="inline-block w-2 h-2 rounded-full bg-[#F05E1C] ml-1 shrink-0"
+                aria-hidden="true"
+              />
             )}
           </div>
 
@@ -79,10 +108,9 @@ export function StoryCardModal({ object, onClose }: StoryCardModalProps) {
 
         {/* Smoothly Scrollable Modal Body */}
         <div className="flex-1 overflow-y-auto overscroll-contain px-5 sm:px-8 py-5 sm:py-6">
-          {/* Title & Subtitle */}
           <h2
             id="story-modal-title"
-            className="text-2xl sm:text-3xl font-serif tracking-[0.12em] text-[#0C0C0C] font-normal"
+            className="text-2xl sm:text-3xl tracking-[0.12em] text-[#0C0C0C] font-normal"
           >
             {object.name}
           </h2>
@@ -92,7 +120,6 @@ export function StoryCardModal({ object, onClose }: StoryCardModalProps) {
             </p>
           )}
 
-          {/* 4:3 Image Container with Resilient Fallback */}
           <div className="mt-4 sm:mt-5 aspect-[4/3] w-full overflow-hidden border border-[#0C0C0C]/15 bg-[#1C1A18] shadow-sm relative">
             <ResilientImage
               src={object.image || ''}
@@ -102,25 +129,22 @@ export function StoryCardModal({ object, onClose }: StoryCardModalProps) {
               fallbackTitle={object.name}
               fallbackSubtitle={object.kmMark || ''}
             />
-            {/* Subtle vintage photo corner vignette */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0C0C0C]/60 via-transparent to-transparent"
             />
-            <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-[11px] text-[#FCFAF2]/90 font-mono">
-              <span>{object.kmMark}</span>
-              <span className="text-[#FFBA84] font-serif">{object.shortName}</span>
+            <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-[11px] tracking-[0.08em] text-[#FCFAF2]/90">
+              <span>{object.locationCode || object.kmMark}</span>
+              <span className="text-[#FFBA84]">{object.shortName}</span>
             </div>
           </div>
 
-          {/* Story Narrative (故事內文) */}
           <div className="mt-5 sm:mt-6 space-y-3.5">
             <p className="text-sm sm:text-base leading-[1.9] text-[#0C0C0C]/85">
               {object.story || object.detail}
             </p>
           </div>
 
-          {/* Modern Walking Tip (現代散步提示) */}
           {object.walkingTip && (
             <div className="mt-6 p-4 bg-[#FFBA84]/15 border-l-3 border-[#F05E1C] rounded-none">
               <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.14em] text-[#F05E1C]">
@@ -133,23 +157,44 @@ export function StoryCardModal({ object, onClose }: StoryCardModalProps) {
             </div>
           )}
 
-          {/* Source / Citation (資料來源) */}
           {object.source && (
             <div className="mt-6 pt-4 border-t border-[#0C0C0C]/15 flex items-start gap-2 text-xs text-[#0C0C0C]/60">
               <BookOpen className="w-3.5 h-3.5 text-[#F05E1C] shrink-0 mt-0.5" aria-hidden="true" />
               <p className="leading-relaxed">
-                <span className="text-[#0C0C0C]/80 font-medium">資料來源：</span>
+                <span className="text-[#0C0C0C]/80 font-medium">參考資料：</span>
                 {object.source}
               </p>
             </div>
           )}
 
-          {/* Bottom Action Footer */}
-          <div className="mt-6 pt-4 border-t border-[#0C0C0C]/10 flex items-center justify-end text-xs">
+          <div className="mt-6 pt-4 border-t border-[#0C0C0C]/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            {nextObject ? (
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playSelectClick();
+                  if (onNavigateNext) {
+                    onNavigateNext(nextObject.id);
+                  }
+                }}
+                className="group inline-flex items-center justify-between sm:justify-start gap-2 min-h-[40px] px-4 py-2 border border-[#F05E1C]/45 bg-[#FFBA84]/12 hover:bg-[#F05E1C] text-[#0C0C0C] hover:text-[#FCFAF2] transition-colors cursor-pointer tracking-[0.08em]"
+              >
+                <span>
+                  下一站，去看看<strong className="font-semibold">{nextObject.name}</strong>
+                </span>
+                <ArrowRight
+                  className="w-3.5 h-3.5 text-[#F05E1C] group-hover:text-[#FCFAF2] group-hover:translate-x-0.5 transition-all shrink-0"
+                  aria-hidden="true"
+                />
+              </button>
+            ) : (
+              <div />
+            )}
+
             <button
               type="button"
               onClick={handleClose}
-              className="min-h-[38px] px-5 py-1.5 bg-[#0C0C0C] text-[#FCFAF2] hover:bg-[#F05E1C] transition-colors cursor-pointer tracking-[0.1em]"
+              className="min-h-[40px] px-5 py-2 bg-[#0C0C0C] text-[#FCFAF2] hover:bg-[#F05E1C] transition-colors cursor-pointer tracking-[0.1em] shrink-0 self-end sm:self-auto"
             >
               返回地圖
             </button>

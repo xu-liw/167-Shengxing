@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Calendar, Check, Download, RotateCcw, X } from 'lucide-react';
+import { ArrowRight, Calendar, Check, Download, RotateCcw, X } from 'lucide-react';
+import { ALL_EXHIBITION_OBJECTS, MAP_OBJECTS } from '../data/exhibitionData';
 import { useResolvedImage } from '../utils/assetResolver';
 import { soundEngine } from '../utils/soundEngine';
 
@@ -9,9 +10,9 @@ interface TicketDaterModalProps {
   onClose: () => void;
   hasTicket?: boolean;
   onOpenTicketMachine?: () => void;
+  onNavigateNext?: (nextId: string) => void;
 }
 
-// Reserved custom vertical Edmondson railway ticket artwork (/public/images/ticket.png or .jpg)
 const CUSTOM_VERTICAL_TICKET_ASSET = '/images/ticket.png';
 
 export function TicketDaterModal({
@@ -19,9 +20,8 @@ export function TicketDaterModal({
   onClose,
   hasTicket = true,
   onOpenTicketMachine,
+  onNavigateNext,
 }: TicketDaterModalProps) {
-  // Local failsafe so clicking X / backdrop / Escape ALWAYS dismisses immediately,
-  // even if parent history.back() stalls inside an iframe or tab switch.
   const [forceClosed, setForceClosed] = useState(false);
 
   useEffect(() => {
@@ -35,15 +35,18 @@ export function TicketDaterModal({
     onClose();
   };
 
-  // Date options: 1998.09.23 (ROC 87.09.23) vs Today's ROC date
-  const [selectedDateType, setSelectedDateType] = useState<'historical' | 'today'>('historical');
+  // 讀取軋日機的下一站物件（僅取其精準名稱）
+  const nextObject = useMemo(() => {
+    const daterObj = MAP_OBJECTS.find((item) => item.id === 'dater-machine');
+    if (!daterObj?.nextStopId) return null;
+    return ALL_EXHIBITION_OBJECTS.find((item) => item.id === daterObj.nextStopId) ?? null;
+  }, []);
 
-  // Stamping animation states
+  const [selectedDateType, setSelectedDateType] = useState<'historical' | 'today'>('historical');
   const [isPressing, setIsPressing] = useState(false);
   const [isStamped, setIsStamped] = useState(false);
   const [stampFeedback, setStampFeedback] = useState<string | null>(null);
 
-  // Canvas & Timer Refs
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pressTimerRef = useRef<number | null>(null);
 
@@ -67,7 +70,6 @@ export function TicketDaterModal({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, forceClosed, onClose]);
 
-  // Auto-resolved custom vertical ticket artwork (public/images/ticket.png or .jpg)
   const { resolvedUrl: customTicketUrl } = useResolvedImage(CUSTOM_VERTICAL_TICKET_ASSET);
   const [loadedTicketArtwork, setLoadedTicketArtwork] = useState<HTMLImageElement | null>(null);
 
@@ -91,7 +93,6 @@ export function TicketDaterModal({
     };
   }, [customTicketUrl]);
 
-  // Compute Today's ROC Date string (e.g. 115.11.24)
   const todayRocDate = (() => {
     const now = new Date();
     const rocYear = now.getFullYear() - 1911;
@@ -103,7 +104,6 @@ export function TicketDaterModal({
   const activeDateString = selectedDateType === 'historical' ? '87.09.23' : todayRocDate;
   const activeDateDisplay = selectedDateType === 'historical' ? '87.09.23' : todayRocDate;
 
-  // Draw Vertical Edmondson Ticket (480 x 800) onto Canvas whenever date or stamped state changes
   useEffect(() => {
     if (!isOpen || forceClosed) return;
 
@@ -112,14 +112,12 @@ export function TicketDaterModal({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Vertical old-style TRA Edmondson ticket dimensions (480 x 800)
     const width = 480;
     const height = 800;
     canvas.width = width;
     canvas.height = height;
 
     if (loadedTicketArtwork) {
-      // Draw custom vertical /images/ticket.png scaled cleanly to fill 480x800
       ctx.fillStyle = '#F8F5EC';
       ctx.fillRect(0, 0, width, height);
       const scale = Math.max(
@@ -132,11 +130,9 @@ export function TicketDaterModal({
       const offsetY = (height - drawH) / 2;
       ctx.drawImage(loadedTicketArtwork, offsetX, offsetY, drawW, drawH);
     } else {
-      // Fallback vertical Edmondson cardboard ticket layout (before /images/ticket.png is uploaded)
       ctx.fillStyle = '#F8F5EC';
       ctx.fillRect(0, 0, width, height);
 
-      // Subtle paper fibers & texture
       ctx.fillStyle = 'rgba(12, 12, 12, 0.02)';
       for (let i = 0; i < 2800; i++) {
         const rx = Math.random() * width;
@@ -144,33 +140,28 @@ export function TicketDaterModal({
         ctx.fillRect(rx, ry, 1.2, 1.2);
       }
 
-      // Outer card border
       ctx.strokeStyle = '#26221F';
       ctx.lineWidth = 3;
       ctx.strokeRect(10, 10, width - 20, height - 20);
 
-      // Thin inner hairline
       ctx.strokeStyle = 'rgba(12, 12, 12, 0.22)';
       ctx.lineWidth = 1;
       ctx.strokeRect(18, 18, width - 36, height - 36);
 
-      // Top Juguang Orange Double Stripes
       ctx.fillStyle = '#F05E1C';
       ctx.fillRect(18, 18, width - 36, 30);
       ctx.fillStyle = '#FFBA84';
       ctx.fillRect(18, 48, width - 36, 10);
 
-      // Header Typography
       ctx.fillStyle = '#0C0C0C';
       ctx.font = '600 22px "Cactus Classical Serif", "Noto Serif TC", serif';
       ctx.textAlign = 'center';
       ctx.fillText('臺灣鐵路管理局', width / 2, 102);
 
       ctx.fillStyle = '#F05E1C';
-      ctx.font = '700 20px "IBM Plex Mono", monospace';
+      ctx.font = '700 20px "Cactus Classical Serif", "Noto Serif TC", serif';
       ctx.fillText('167 次 · 莒光號', width / 2, 136);
 
-      // Dotted separator
       ctx.strokeStyle = 'rgba(12, 12, 12, 0.35)';
       ctx.setLineDash([6, 6]);
       ctx.beginPath();
@@ -179,24 +170,21 @@ export function TicketDaterModal({
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Serial & Route
-      ctx.font = '500 14px "IBM Plex Mono", monospace';
+      ctx.font = '500 14px "Cactus Classical Serif", "Noto Serif TC", serif';
       ctx.textAlign = 'left';
       ctx.fillStyle = 'rgba(12, 12, 12, 0.65)';
       ctx.fillText('NO. 980923-167', 42, 186);
       ctx.textAlign = 'right';
       ctx.fillText('經由舊山線', width - 42, 186);
 
-      // Origin: 台北
       ctx.textAlign = 'center';
       ctx.fillStyle = 'rgba(12, 12, 12, 0.5)';
-      ctx.font = '500 15px "Noto Serif TC", serif';
+      ctx.font = '500 15px "Cactus Classical Serif", "Noto Serif TC", serif';
       ctx.fillText('起站', width / 2, 234);
       ctx.fillStyle = '#0C0C0C';
       ctx.font = '700 62px "Cactus Classical Serif", "Noto Serif TC", serif';
       ctx.fillText('台北', width / 2, 302);
 
-      // Vertical arrow
       ctx.strokeStyle = '#0C0C0C';
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -209,15 +197,13 @@ export function TicketDaterModal({
       ctx.lineTo(width / 2 + 7, 368);
       ctx.stroke();
 
-      // Destination: 勝興
       ctx.fillStyle = 'rgba(12, 12, 12, 0.5)';
-      ctx.font = '500 15px "Noto Serif TC", serif';
+      ctx.font = '500 15px "Cactus Classical Serif", "Noto Serif TC", serif';
       ctx.fillText('迄站', width / 2, 412);
       ctx.fillStyle = '#0C0C0C';
       ctx.font = '700 62px "Cactus Classical Serif", "Noto Serif TC", serif';
       ctx.fillText('勝興', width / 2, 480);
 
-      // Dotted separator
       ctx.strokeStyle = 'rgba(12, 12, 12, 0.35)';
       ctx.setLineDash([6, 6]);
       ctx.beginPath();
@@ -226,25 +212,22 @@ export function TicketDaterModal({
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Fare & Elevation info
       ctx.fillStyle = '#0C0C0C';
-      ctx.font = '600 18px "Noto Serif TC", serif';
+      ctx.font = '600 18px "Cactus Classical Serif", "Noto Serif TC", serif';
       ctx.fillText('全票 1 張 · NT$ 238 元', width / 2, 552);
 
       ctx.fillStyle = 'rgba(12, 12, 12, 0.6)';
-      ctx.font = '400 13px "Noto Serif TC", serif';
+      ctx.font = '400 13px "Cactus Classical Serif", "Noto Serif TC", serif';
       ctx.fillText('限當日當次車有效 · 舊山線紀念硬票', width / 2, 580);
     }
 
-    // Stamp Overlay (only the steel date stamp, no red station cancellation seal)
     if (isStamped) {
-      // --- Ink Stamped Date (軋日機鋼印油墨效果) ---
       ctx.save();
       ctx.translate(width / 2, 650);
       ctx.rotate(-0.015);
 
       ctx.fillStyle = '#231834';
-      ctx.font = '700 32px "IBM Plex Mono", "Courier New", monospace';
+      ctx.font = '700 32px "Cactus Classical Serif", "Noto Serif TC", serif';
       ctx.textAlign = 'center';
 
       ctx.shadowColor = 'rgba(40, 20, 60, 0.35)';
@@ -255,20 +238,18 @@ export function TicketDaterModal({
       ctx.fillText(`- ${activeDateString} -`, 0, 0);
       ctx.restore();
     } else {
-      // Placeholder dashed stamp zone indicating where date will be stamped
       ctx.save();
       ctx.strokeStyle = 'rgba(240, 94, 28, 0.45)';
       ctx.setLineDash([4, 4]);
       ctx.strokeRect(width / 2 - 125, 616, 250, 48);
       ctx.fillStyle = 'rgba(240, 94, 28, 0.78)';
-      ctx.font = '400 14px "Noto Serif TC", serif';
+      ctx.font = '400 14px "Cactus Classical Serif", "Noto Serif TC", serif';
       ctx.textAlign = 'center';
       ctx.fillText('【軋日機油墨壓印處】', width / 2, 645);
       ctx.restore();
     }
   }, [isOpen, forceClosed, selectedDateType, isStamped, activeDateString, loadedTicketArtwork]);
 
-  // Execute heavy press stamping animation & audio
   const handleExecutePress = () => {
     if (!hasTicket) {
       soundEngine.playRejectBuzz();
@@ -291,7 +272,6 @@ export function TicketDaterModal({
     }, 420);
   };
 
-  // Download Generated Ticket PNG
   const handleDownloadTicketPNG = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -304,7 +284,6 @@ export function TicketDaterModal({
     link.click();
   };
 
-  // Reset stamping to try other date
   const handleResetStamp = () => {
     soundEngine.playSelectClick();
     setIsStamped(false);
@@ -318,14 +297,13 @@ export function TicketDaterModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="dater-modal-title"
-      className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-[#0C0C0C]/85 backdrop-blur-xs animate-stage-fade-in"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-[#0C0C0C]/85 backdrop-blur-xs animate-stage-fade-in font-serif"
       onClick={handleClose}
     >
       <div
-  className="theme-adaptive relative flex flex-col bg-[#FCFAF2] text-[#0C0C0C] w-full max-w-3xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[90dvh] overflow-hidden border-3 border-[#0B346E] shadow-2xl"
-  onClick={(e) => e.stopPropagation()}
->
-
+        className="theme-adaptive relative flex flex-col bg-[#FCFAF2] text-[#0C0C0C] w-full max-w-3xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[90dvh] overflow-hidden border-3 border-[#0B346E] shadow-2xl font-serif"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Top Juguang Orange Double Stripe */}
         <div className="h-3 bg-[#F05E1C] shrink-0" />
         <div className="h-1.5 bg-[#FFBA84] shrink-0" />
@@ -333,12 +311,12 @@ export function TicketDaterModal({
         {/* Always-Accessible Top Header with Close Button */}
         <div className="shrink-0 flex items-start justify-between gap-3 px-5 sm:px-8 pt-4 pb-3 border-b border-[#0C0C0C]/15 bg-[#FCFAF2]">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-mono tracking-[0.16em] text-[#0B346E]">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs tracking-[0.16em] text-[#0B346E]">
               <span>勝興車站 日期壓印</span>
             </div>
             <h2
               id="dater-modal-title"
-              className="mt-1 text-xl sm:text-3xl font-serif tracking-[0.12em] text-[#0C0C0C] font-normal"
+              className="mt-1 text-xl sm:text-3xl tracking-[0.12em] text-[#0C0C0C] font-normal"
             >
               台鐵鑄鐵軋日機
             </h2>
@@ -355,12 +333,10 @@ export function TicketDaterModal({
         </div>
 
         <div className="flex-1 overflow-y-auto overscroll-contain px-5 sm:px-8 py-5 sm:py-6">
-          {/* Operation Guide */}
           <p className="text-sm leading-[1.8] text-[#0C0C0C]/80">
             昔日台鐵車站售票窗口均設有厚重的生鐵軋日機。售票員將硬紙卡車票插入機口、重重一壓，鋼字輪便會將出票日期以深紫色油墨深深壓印在票面上。請於下方選擇要壓印的歷史日期或今日日期：
           </p>
 
-          {/* Hint notice when user skipped the ticket machine */}
           {!hasTicket && (
             <div className="mt-3 p-3.5 bg-[#FFBA84]/18 border-l-3 border-[#F05E1C] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs leading-[1.75] text-[#0C0C0C]/85">
               <p>
@@ -430,7 +406,7 @@ export function TicketDaterModal({
           <div className="mt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="text-xs text-[#0C0C0C]/65">
               <span>指定日期：</span>
-              <span className="font-mono font-bold text-[#F05E1C] ml-1">
+              <span className="tabular-nums font-bold text-[#F05E1C] ml-1">
                 {activeDateDisplay}
               </span>
             </div>
@@ -474,7 +450,6 @@ export function TicketDaterModal({
             </div>
           </div>
 
-          {/* Stamping Feedback Notification */}
           {stampFeedback && (
             <div className="mt-3 p-2.5 bg-[#FFBA84]/25 border border-[#FFBA84] text-xs font-semibold text-[#0B346E] flex items-center gap-2 animate-notice-enter">
               <Check className="w-4 h-4 text-[#F05E1C]" aria-hidden="true" />
@@ -482,7 +457,7 @@ export function TicketDaterModal({
             </div>
           )}
 
-          {/* Vertical Edmondson Ticket Canvas Container (預留 /images/ticket.png 直式車票位置) */}
+          {/* Vertical Edmondson Ticket Canvas Container */}
           <div className="mt-6 flex flex-col items-center">
             <div
               className={`w-full max-w-[270px] sm:max-w-[300px] transition-transform duration-300 ${
@@ -496,33 +471,68 @@ export function TicketDaterModal({
             </div>
           </div>
 
-          {/* UNLOCKED: Juguang Orange (#F05E1C) "下載紀念車票" PNG Download Button */}
-          <div className="mt-8 pt-6 border-t border-[#0C0C0C]/15 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="text-xs text-[#0C0C0C]/70 text-center sm:text-left">
-              {isStamped ? (
-                <span className="text-[#0B346E] font-medium">
-                  ✓ 您的車票已成功壓印
-                </span>
-              ) : (
-                <span>點擊上方「壓印」，即可下載紀念車票。</span>
-              )}
+          {/* Download Button & Next Stop Curatorial Lead */}
+          <div className="mt-8 pt-6 border-t border-[#0C0C0C]/15 flex flex-col gap-4">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="text-xs text-[#0C0C0C]/70 text-center sm:text-left">
+                {isStamped ? (
+                  <span className="text-[#0B346E] font-medium">
+                    ✓ 您的車票已成功壓印
+                  </span>
+                ) : (
+                  <span>點擊上方「壓印」，即可下載紀念車票。</span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-3 w-full sm:w-auto">
+                <button
+                  type="button"
+                  onClick={handleDownloadTicketPNG}
+                  disabled={!isStamped}
+                  className={`w-full sm:w-auto inline-flex items-center justify-center gap-2.5 min-h-[48px] px-7 py-2.5 text-sm tracking-[0.16em] font-medium transition-all duration-200 cursor-pointer whitespace-nowrap shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F05E1C] ${
+                    isStamped
+                      ? 'bg-[#F05E1C] text-[#FCFAF2] hover:bg-[#d85014] active:scale-98'
+                      : 'bg-[#0C0C0C]/25 text-[#0C0C0C]/40 cursor-not-allowed border border-[#0C0C0C]/20 shadow-none'
+                  }`}
+                >
+                  <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>下載紀念車票</span>
+                </button>
+              </div>
             </div>
 
-            <div className="flex items-center gap-3 w-full sm:w-auto">
-              <button
-                type="button"
-                onClick={handleDownloadTicketPNG}
-                disabled={!isStamped}
-                className={`w-full sm:w-auto inline-flex items-center justify-center gap-2.5 min-h-[48px] px-7 py-2.5 text-sm tracking-[0.16em] font-medium transition-all duration-200 cursor-pointer whitespace-nowrap shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F05E1C] ${
-                  isStamped
-                    ? 'bg-[#F05E1C] text-[#FCFAF2] hover:bg-[#d85014] active:scale-98'
-                    : 'bg-[#0C0C0C]/25 text-[#0C0C0C]/40 cursor-not-allowed border border-[#0C0C0C]/20 shadow-none'
-                }`}
-              >
-                <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>下載紀念車票</span>
-              </button>
-            </div>
+            {/* 下一站引導按鈕（與其他故事卡規格一致） */}
+            {nextObject && (
+              <div className="pt-4 border-t border-[#0C0C0C]/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playSelectClick();
+                    setForceClosed(true);
+                    if (onNavigateNext) {
+                      onNavigateNext(nextObject.id);
+                    }
+                  }}
+                  className="group inline-flex items-center justify-between sm:justify-start gap-2 min-h-[40px] px-4 py-2 border border-[#F05E1C]/45 bg-[#FFBA84]/12 hover:bg-[#F05E1C] text-[#0C0C0C] hover:text-[#FCFAF2] transition-colors cursor-pointer tracking-[0.08em]"
+                >
+                  <span>
+                    下一站，去看看<strong className="font-semibold">{nextObject.name}</strong>
+                  </span>
+                  <ArrowRight
+                    className="w-3.5 h-3.5 text-[#F05E1C] group-hover:text-[#FCFAF2] group-hover:translate-x-0.5 transition-all shrink-0"
+                    aria-hidden="true"
+                  />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleClose}
+                  className="min-h-[40px] px-5 py-2 bg-[#0C0C0C] text-[#FCFAF2] hover:bg-[#F05E1C] transition-colors cursor-pointer tracking-[0.1em] shrink-0 self-end sm:self-auto"
+                >
+                  返回地圖
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>
