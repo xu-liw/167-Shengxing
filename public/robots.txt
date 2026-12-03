@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://xu-liw.github.io/167-Shengxing/sitemap.xml

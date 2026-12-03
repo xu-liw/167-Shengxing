@@ -411,7 +411,7 @@ export function ExhibitionMain({
                   地方聚落與走讀資源
                 </h1>
                 <p className="mt-3 text-sm sm:text-base leading-[1.8] text-[#0C0C0C]/70">
-                  從線上策展走回舊山線現場。歡迎點擊以下連結了解更多。
+                  從線上策展走回舊山線現場。點擊以下連結了解更多。
                 </p>
               </div>
 
