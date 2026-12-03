@@ -242,7 +242,7 @@ export default function App() {
       <main className="min-h-[100dvh] bg-[#0C0C0C] text-[#FCFAF2] flex flex-col items-center justify-center px-6 text-center select-none animate-stage-fade-in">
         <div className="space-y-6">
           <p className="text-xs sm:text-sm tracking-[0.28em] text-[#FFBA84]/85">
-            《山線未眠 167｜1998 勝興・回憶舊山線線上策展》
+            《山線未眠 167｜1998 勝興・回憶舊山線》
           </p>
 
           <h1 className="text-2xl sm:text-4xl font-normal tracking-[0.24em] text-[#FCFAF2]">
