@@ -1,3 +1,4 @@
+import { MountainLineWeather } from './MountainLineWeather';
 import { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
@@ -403,14 +404,20 @@ export function ExhibitionMain({
         {/* ================= TAB 4: 山線連結 ================= */}
         {activeTab === 'links' && (
           <div key="tab-links" className="animate-page-enter max-w-[1040px] mx-auto px-5 sm:px-8 py-12 lg:py-16">
-            <header className="pb-8 border-b border-[#0C0C0C]/15">
-              <p className="text-xs tracking-[0.2em] text-[#F05E1C]">04. 山線連結</p>
-              <h1 className="mt-2 text-3xl sm:text-4xl tracking-[0.14em] font-normal text-[#0C0C0C]">
-                地方聚落與走讀資源
-              </h1>
-              <p className="mt-3 text-sm sm:text-base leading-[1.8] text-[#0C0C0C]/70 max-w-2xl">
-                從線上策展走回舊山線現場。歡迎點擊以下連結了解更多。
-              </p>
+            <header className="pb-8 border-b border-[#0C0C0C]/15 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+              <div className="lg:col-span-5">
+                <p className="text-xs tracking-[0.2em] text-[#F05E1C]">04. 山線連結</p>
+                <h1 className="mt-2 text-3xl sm:text-4xl tracking-[0.14em] font-normal text-[#0C0C0C]">
+                  地方聚落與走讀資源
+                </h1>
+                <p className="mt-3 text-sm sm:text-base leading-[1.8] text-[#0C0C0C]/70">
+                  從線上策展走回舊山線現場。歡迎點擊以下連結了解更多。
+                </p>
+              </div>
+
+              <div className="lg:col-span-7">
+                <MountainLineWeather />
+              </div>
             </header>
 
             <div className="mt-8 border-t border-[#0C0C0C]/15">

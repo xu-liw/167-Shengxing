@@ -139,7 +139,7 @@ export function TopNavbar({
             </button>
           </div>
 
-          {/* Center Zone: Centered Brand Title 「山線未眠 167｜1998」 */}
+          {/* Center Zone: Centered Brand Title 「山線未眠 167」 */}
           <div className="flex items-center justify-center">
             <button
               type="button"
@@ -147,7 +147,7 @@ export function TopNavbar({
               className="italic min-h-[44px] px-2 text-lg sm:text-xl tracking-[0.22em] text-[#0C0C0C] hover:text-[#F05E1C] transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F05E1C]"
               title="回首頁"
             >
-              山線未眠 167｜1998
+              山線未眠 167
             </button>
           </div>
 
