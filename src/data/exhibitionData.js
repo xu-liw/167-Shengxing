@@ -35,7 +35,7 @@ export const NAV_ITEMS = [
   {
     id: 'links',
     index: '04',
-    label: '勝興連結',
+    label: '山線連結',
     subtitle: '地方聚落與走讀資源',
   },
 ];
@@ -102,7 +102,7 @@ export const TRAIN_167_OBJECT = {
 };
 
 /**
-- ⑬ 電氣路牌閉塞器（納入地圖路線展品，點擊開啟與其他展品相同規格的彈出視窗，並同步顯示於「02. 沿線圖鑑」）
+- ⑬ 電氣路牌閉塞器
  */
 export const BLOCK_INSTRUMENT_DATA = {
   id: 'block-instrument',
@@ -585,14 +585,14 @@ export const CURATORIAL_CREDITS = [
     note: '國立臺灣師範大學 圖文傳播學系',
   },
   {
-    role: '策展與製作名單（依照姓氏筆畫排列）',
+    role: '策展與製作名單',
     members: ['徐立威', '陳主卉', '陳宏倫', '謝妮霓'],
     note: '',
     memberDetails: [
-      { name: '徐立威', task: '網站架設與策展規劃' },
-      { name: '陳主卉', task: '文案撰寫與編排' },
-      { name: '陳宏倫', task: '音效製作' },
-      { name: '謝妮霓', task: '插圖繪製與攝影' },
+      { name: '徐立威', task: '策展規劃及網頁開發' },
+      { name: '陳主卉', task: '文本撰述與編排' },
+      { name: '陳宏倫', task: '聽景設計及音效製作' },
+      { name: '謝妮霓', task: '視覺插畫與攝影' },
     ],
   },
 ];

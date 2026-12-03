@@ -20,6 +20,7 @@ import {
 } from '../data/exhibitionData';
 import { PUBLIC_ASSETS } from '../utils/assetResolver';
 import { soundEngine } from '../utils/soundEngine';
+import { FireworksDurationMode, MapFireworksCanvas } from './MapFireworksCanvas';
 import { MapIconImage } from './ResilientImage';
 import { StoryCardModal } from './StoryCardModal';
 import { TicketDaterModal } from './TicketDaterModal';
@@ -91,6 +92,30 @@ export function InteractiveMap({
 
   // 僅保存在當次記憶體中，重新整理網頁即自動歸零清空
   const [visitedIds, setVisitedIds] = useState<string[]>([]);
+  const [fireworksState, setFireworksState] = useState<{
+    key: number;
+    mode: FireworksDurationMode;
+  }>({ key: 0, mode: 'standard' });
+
+  const hasCelebratedAllVisitedRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    const handleTriggerFireworks = () => {
+      setFireworksState((prev) => ({ key: prev.key + 1, mode: 'standard' }));
+    };
+    window.addEventListener('trigger-map-fireworks', handleTriggerFireworks);
+    return () => window.removeEventListener('trigger-map-fireworks', handleTriggerFireworks);
+  }, []);
+
+  useEffect(() => {
+    if (visitedIds.length >= TOTAL_EXPLORABLE_COUNT && !hasCelebratedAllVisitedRef.current) {
+      hasCelebratedAllVisitedRef.current = true;
+      const timer = window.setTimeout(() => {
+        setFireworksState((prev) => ({ key: prev.key + 1, mode: 'finale' }));
+      }, 350);
+      return () => window.clearTimeout(timer);
+    }
+  }, [visitedIds.length]);
 
   const markAsVisited = useCallback((id: string) => {
     if (!id || id === 'dater-machine') return;
@@ -706,6 +731,9 @@ export function InteractiveMap({
 
   return (
     <div className="relative w-full h-full bg-[#040617] text-[#FCFAF2] overflow-hidden select-none font-serif">
+      {/* 連點 5 下 Navbar 標題或全探索完成時觸發的質感煙火彩蛋 */}
+      <MapFireworksCanvas triggerKey={fireworksState.key} mode={fireworksState.mode} />
+
       {/* 電腦版提燈游標與可互動展品剪票鉗游標樣式 */}
       <style>{`
         @media (hover: hover) and (pointer: fine) {

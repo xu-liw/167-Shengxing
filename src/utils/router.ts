@@ -45,7 +45,7 @@ export function getDocumentTitle(route: AppRoute): string {
     case 'about':
       return '關於本展｜山線未眠 167';
     case 'links':
-      return '勝興連結｜山線未眠 167';
+      return '山線連結｜山線未眠 167';
     default:
       return '山線未眠 167｜1998 勝興・回憶舊山線線上策展';
   }

@@ -400,11 +400,11 @@ export function ExhibitionMain({
           </div>
         )}
 
-        {/* ================= TAB 4: 勝興連結 ================= */}
+        {/* ================= TAB 4: 山線連結 ================= */}
         {activeTab === 'links' && (
           <div key="tab-links" className="animate-page-enter max-w-[1040px] mx-auto px-5 sm:px-8 py-12 lg:py-16">
             <header className="pb-8 border-b border-[#0C0C0C]/15">
-              <p className="text-xs tracking-[0.2em] text-[#F05E1C]">04. 勝興連結</p>
+              <p className="text-xs tracking-[0.2em] text-[#F05E1C]">04. 山線連結</p>
               <h1 className="mt-2 text-3xl sm:text-4xl tracking-[0.14em] font-normal text-[#0C0C0C]">
                 地方聚落與走讀資源
               </h1>
@@ -473,8 +473,8 @@ export function ExhibitionMain({
           <div className="max-w-[1240px] mx-auto px-5 sm:px-8 py-12">
             <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-[#FCFAF2]/15">
               <div className="md:col-span-3">
-                <p className="text-xl tracking-[0.22em] text-[#FCFAF2]">
-                  167次<span className="text-[#F05E1C]">-</span>勝興
+                <p className="italic text-xl tracking-[0.22em] text-[#FCFAF2]">
+                  山線未眠 167
                 </p>
                 <p className="mt-2 text-xs tracking-[0.16em] text-[#FFBA84]">
                   1998 勝興・回憶舊山線線上策展

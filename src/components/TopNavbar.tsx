@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Menu, Moon, RotateCcw, Sun, Ticket, Volume2, VolumeX, X } from 'lucide-react';
 import { ExhibitionTabId, NAV_ITEMS } from '../data/exhibitionData';
 import { soundEngine } from '../utils/soundEngine';
@@ -42,6 +42,8 @@ export function TopNavbar({
     return 'dark';
   });
 
+  const titleClickTimestampsRef = useRef<number[]>([]);
+
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const root = document.documentElement;
@@ -75,6 +77,31 @@ export function TopNavbar({
     onSelectTab(tab);
     onCloseMenu();
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleCenterTitleClick = () => {
+    const now = Date.now();
+    const recent = titleClickTimestampsRef.current.filter((ts) => now - ts < 1200);
+    recent.push(now);
+
+    if (recent.length >= 5) {
+      titleClickTimestampsRef.current = [];
+      soundEngine.playSelectClick();
+      if (activeTab !== 'explore') {
+        onSelectTab('explore');
+      }
+      window.setTimeout(() => {
+        window.dispatchEvent(new CustomEvent('trigger-map-fireworks'));
+      }, 120);
+      return;
+    }
+
+    titleClickTimestampsRef.current = recent;
+
+    if (activeTab !== 'explore') {
+      onSelectTab('explore');
+    }
+    window.dispatchEvent(new CustomEvent('center-shengxing'));
   };
 
   return (
@@ -112,17 +139,12 @@ export function TopNavbar({
             </button>
           </div>
 
-          {/* Center Zone: Centered Brand Title 「山線未眠 167」 */}
+          {/* Center Zone: Centered Brand Title 「山線未眠 167｜1998」 */}
           <div className="flex items-center justify-center">
             <button
               type="button"
-              onClick={() => {
-                if (activeTab !== 'explore') {
-                  onSelectTab('explore');
-                }
-                window.dispatchEvent(new CustomEvent('center-shengxing'));
-              }}
-              className="min-h-[44px] px-2 text-lg sm:text-xl tracking-[0.22em] text-[#0C0C0C] hover:text-[#F05E1C] transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F05E1C]"
+              onClick={handleCenterTitleClick}
+              className="italic min-h-[44px] px-2 text-lg sm:text-xl tracking-[0.22em] text-[#0C0C0C] hover:text-[#F05E1C] transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F05E1C]"
               title="回首頁"
             >
               山線未眠 167｜1998
@@ -192,7 +214,7 @@ export function TopNavbar({
           <div className="flex items-center justify-between pb-5 border-b border-[#FCFAF2]/15">
             <div>
               <p className="text-[11px] tracking-[0.2em] text-[#FFBA84]">1998 勝興・回憶舊山線線上策展</p>
-              <p className="text-lg tracking-[0.2em] mt-0.5 text-[#FCFAF2]">山線未眠 167</p>
+              <p className="italic text-lg tracking-[0.2em] mt-0.5 text-[#FCFAF2]">山線未眠 167</p>
             </div>
             <button
               type="button"

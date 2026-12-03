@@ -246,7 +246,7 @@ export default function App() {
           </p>
 
           <h1 className="text-2xl sm:text-4xl font-normal tracking-[0.24em] text-[#FCFAF2]">
-            ⋯⋯鐵路施工中⋯⋯
+            ·····鐵路施工中·····
           </h1>
 
           <div className="pt-4">
