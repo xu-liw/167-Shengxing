@@ -199,7 +199,7 @@ export default function App() {
     });
   }, []);
 
-  // ================= 隱藏的「展覽調整中」頁面（序幕同款夜黑極簡版） =================
+  // ================= 展覽調整中 =================
   if (isUnderMaintenance) {
     if (showMaintenanceAbout) {
       return (
@@ -218,7 +218,7 @@ export default function App() {
                 <span>返回</span>
               </button>
               <span className="text-xs tracking-[0.2em] text-[#FCFAF2]/60">
-                167次<span className="text-[#F05E1C]">-</span>勝興
+                山線未眠 167｜1998 勝興・回憶舊山線線上策展
               </span>
             </div>
           </header>
@@ -242,11 +242,11 @@ export default function App() {
       <main className="min-h-[100dvh] bg-[#0C0C0C] text-[#FCFAF2] flex flex-col items-center justify-center px-6 text-center select-none animate-stage-fade-in">
         <div className="space-y-6">
           <p className="text-xs sm:text-sm tracking-[0.28em] text-[#FFBA84]/85">
-            《167次<span className="text-[#F05E1C]">-</span>勝興》
+            《山線未眠 167｜1998 勝興・回憶舊山線線上策展》
           </p>
 
           <h1 className="text-2xl sm:text-4xl font-normal tracking-[0.24em] text-[#FCFAF2]">
-            展覽調整中
+            ⋯⋯鐵路施工中⋯⋯
           </h1>
 
           <div className="pt-4">
