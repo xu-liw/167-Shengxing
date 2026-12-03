@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { ExhibitionMain } from './components/ExhibitionMain';
 import { PrologueStage } from './components/PrologueStage';
 import { TicketMachineStage } from './components/TicketMachineStage';
 import { TopNavbar } from './components/TopNavbar';
-import { ExhibitionTabId, MAINTENANCE_MODE } from './data/exhibitionData';
+import { ALL_EXHIBITION_OBJECTS, ExhibitionTabId, MAINTENANCE_MODE } from './data/exhibitionData';
+import { PUBLIC_ASSETS, useResolvedImage } from './utils/assetResolver';
 import {
   AppRoute,
   getDocumentTitle,
@@ -13,6 +14,65 @@ import {
   isValidRoute,
 } from './utils/router';
 import { soundEngine } from './utils/soundEngine';
+
+function SingleAssetPreloader({
+  src,
+  fallbackSrc,
+}: {
+  src?: string;
+  fallbackSrc?: string;
+}) {
+  useResolvedImage(src, fallbackSrc);
+  return null;
+}
+
+function BackgroundAssetPreloader() {
+  const [preloadStoryImages, setPreloadStoryImages] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setPreloadStoryImages(true);
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const iconFiles = useMemo(() => {
+    const set = new Set<string>();
+    if (PUBLIC_ASSETS?.images?.uiTrain167) {
+      set.add(PUBLIC_ASSETS.images.uiTrain167);
+    }
+    ALL_EXHIBITION_OBJECTS.forEach((obj) => {
+      if (obj.mapIcon) set.add(obj.mapIcon);
+    });
+    return Array.from(set);
+  }, []);
+
+  const storyAssets = useMemo(() => {
+    return ALL_EXHIBITION_OBJECTS.filter((obj) => Boolean(obj.image || obj.fallbackImage)).map(
+      (obj) => ({
+        id: obj.id,
+        src: obj.image,
+        fallbackSrc: obj.fallbackImage,
+      })
+    );
+  }, []);
+
+  return (
+    <div aria-hidden="true" className="hidden">
+      {iconFiles.map((file) => (
+        <SingleAssetPreloader key={`icon-${file}`} src={file} />
+      ))}
+      {preloadStoryImages &&
+        storyAssets.map((item, index) => (
+          <SingleAssetPreloader
+            key={`story-${item.id}-${index}`}
+            src={item.src}
+            fallbackSrc={item.fallbackSrc}
+          />
+        ))}
+    </div>
+  );
+}
 
 export default function App() {
   const isBypassPreview =
@@ -268,6 +328,9 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#0C0C0C] text-[#0C0C0C]">
+      {/* 進入網站即在背景分批預載地圖圖示與故事大圖 */}
+      <BackgroundAssetPreloader />
+
       {route.stage === 'prologue' && (
         <PrologueStage
           key={`prologue-${prologueRunId}`}
