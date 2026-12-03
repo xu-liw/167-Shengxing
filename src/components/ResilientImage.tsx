@@ -17,7 +17,7 @@ export function ResilientImage({
   fallbackSrc,
   alt,
   className = '',
-  fallbackTitle = '167次-勝興',
+  fallbackTitle = '山線未眠 167',
   fallbackSubtitle = '舊山線影像檔案',
 }: ResilientImageProps) {
   const { resolvedUrl, isChecking } = useResolvedImage(src, fallbackSrc);

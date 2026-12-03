@@ -38,7 +38,7 @@ export default function App() {
   // Sync browser document title whenever route changes
   useEffect(() => {
     if (isUnderMaintenance) {
-      document.title = '展覽調整中｜《167次-勝興》「回憶舊山線」線上展覽';
+      document.title = '展覽調整中｜《山線未眠 167》1998 勝興・回憶舊山線線上策展';
       return;
     }
     document.title = getDocumentTitle(route);

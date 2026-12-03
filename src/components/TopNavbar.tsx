@@ -112,7 +112,7 @@ export function TopNavbar({
             </button>
           </div>
 
-          {/* Center Zone: Centered Brand Title 「167次-勝興」 */}
+          {/* Center Zone: Centered Brand Title 「山線未眠 167」 */}
           <div className="flex items-center justify-center">
             <button
               type="button"
@@ -123,9 +123,9 @@ export function TopNavbar({
                 window.dispatchEvent(new CustomEvent('center-shengxing'));
               }}
               className="min-h-[44px] px-2 text-lg sm:text-xl tracking-[0.22em] text-[#0C0C0C] hover:text-[#F05E1C] transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F05E1C]"
-              title="回首頁並置中勝興車站"
+              title="回首頁"
             >
-              167次<span className="text-[#F05E1C]">-</span>勝興
+              山線未眠 167｜1998
             </button>
           </div>
 
@@ -191,8 +191,8 @@ export function TopNavbar({
           {/* Drawer Header */}
           <div className="flex items-center justify-between pb-5 border-b border-[#FCFAF2]/15">
             <div>
-              <p className="text-[11px] tracking-[0.2em] text-[#FFBA84]">「回憶舊山線」線上展覽</p>
-              <p className="text-lg tracking-[0.2em] mt-0.5 text-[#FCFAF2]">167次-勝興</p>
+              <p className="text-[11px] tracking-[0.2em] text-[#FFBA84]">1998 勝興・回憶舊山線線上策展</p>
+              <p className="text-lg tracking-[0.2em] mt-0.5 text-[#FCFAF2]">山線未眠 167</p>
             </div>
             <button
               type="button"

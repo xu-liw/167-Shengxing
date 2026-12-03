@@ -336,7 +336,7 @@ export function ExhibitionMain({
                 當末班列車駛離勝興，記憶仍停留在 21:10
               </h1>
               <div className="mt-4 flex flex-wrap items-center gap-2 text-xs tracking-[0.14em] text-[#0C0C0C]/60">
-                <span>「回憶舊山線」線上展覽</span>
+                <span>1998 勝興・回憶舊山線線上策展</span>
                 <span aria-hidden="true">·</span>
                 <span className="tabular-nums">2026.12.15</span>
               </div>
@@ -353,7 +353,7 @@ export function ExhibitionMain({
                 </blockquote>
 
                 <p>
-                  《167次-勝興》以線上互動策展為載體，試圖將歷史資料轉化為具身化的時間旅程：觀展者從漆黑夜色中的序幕啟程，走進記憶裡的台鐵舊式自動售票機，親手點選那張通往1998年秋夜的「台北 → 勝興」南下莒光號車票。隨著車票緩緩吐出，正式踏入舊山線的沿線地景與文化檔案。
+                  《山線未眠 167》以線上互動策展為載體，試圖將歷史資料轉化為具身化的時間旅程：觀展者從漆黑夜色中的序幕啟程，走進記憶裡的台鐵舊式自動售票機，親手點選那張通往1998年秋夜的「台北 → 勝興」南下莒光號車票。隨著車票緩緩吐出，正式踏入舊山線的沿線地景與文化檔案。
                 </p>
               </div>
 
@@ -477,7 +477,7 @@ export function ExhibitionMain({
                   167次<span className="text-[#F05E1C]">-</span>勝興
                 </p>
                 <p className="mt-2 text-xs tracking-[0.16em] text-[#FFBA84]">
-                  「回憶舊山線」線上展覽
+                  1998 勝興・回憶舊山線線上策展
                 </p>
               </div>
 
@@ -512,7 +512,7 @@ export function ExhibitionMain({
             </div>
 
             <div className="pt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs tracking-[0.1em] text-[#FCFAF2]/50">
-              <p>©2026《167次-勝興》線上策展團隊 All Rights Reserved.</p>
+              <p>©2026《山線未眠 167》線上策展團隊 All Rights Reserved.</p>
             </div>
           </div>
         </footer>

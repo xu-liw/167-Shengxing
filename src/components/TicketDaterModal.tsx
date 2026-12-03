@@ -265,7 +265,7 @@ export function TicketDaterModal({
     if (!canvas) return;
     soundEngine.playSelectClick();
     const link = document.createElement('a');
-    link.download = `167次-勝興_舊山線線上策展紀念車票_${activeDateString}.png`;
+    link.download = `山線未眠 167_舊山線線上策展紀念車票_${activeDateString}.png`;
     link.href = canvas.toDataURL('image/png');
     link.click();
   };

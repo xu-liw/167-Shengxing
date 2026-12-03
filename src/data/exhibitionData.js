@@ -1,4 +1,4 @@
-// 《167次-勝興》舊山線線上策展資料集
+// 《山線未眠 167》舊山線線上策展資料集
 export const MAINTENANCE_MODE = true;
 
 import shengxingNightImg from '../assets/images/shengxing_night_station_1795101028819.jpg';

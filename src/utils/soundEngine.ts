@@ -1,4 +1,4 @@
-// Exhibition Sound Engine for 《167次-勝興》
+// Exhibition Sound Engine for 《山線未眠 167》
 // Supports real MP3 assets placed in /public/audio/ with automatic Web Audio API synthesized fallback.
 // Respects Vite base URL (for GitHub Pages `/167-Shengxing/`) and iOS Safari audio session / silent-switch rules.
 // Automatically suspends all audio contexts, loops, and timers when the page leaves the foreground.

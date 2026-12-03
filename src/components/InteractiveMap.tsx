@@ -35,8 +35,34 @@ interface InteractiveMapProps {
 
 const ROUTE_LENGTH_LANDSCAPE = 1800;
 const ROUTE_LENGTH_PORTRAIT = 1100;
+const TOTAL_EXPLORABLE_COUNT = 12; // 11 個沿線故事展品（不含軋日機）+ 莒光167次
 
 let hasShownExploreOnboarding = false;
+
+// 站務員復古提燈游標（暖光燈芯 + 莒光橘輪廓，熱點位於燈芯 16,12）
+const LANTERN_CURSOR_SVG = encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+    <circle cx="16" cy="15" r="11" fill="rgba(255, 186, 132, 0.22)"/>
+    <path d="M12 7 C12 4.2, 20 4.2, 20 7" fill="none" stroke="#FFBA84" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M10 9.5 L16 6.8 L22 9.5 Z" fill="#F05E1C" stroke="#FCFAF2" stroke-width="1" stroke-linejoin="round"/>
+    <rect x="11.5" y="9.5" width="9" height="11" rx="1.5" fill="#FFF3D6" stroke="#26221F" stroke-width="1.2"/>
+    <circle cx="16" cy="15" r="2.3" fill="#F05E1C"/>
+    <line x1="14" y1="9.5" x2="14" y2="20.5" stroke="#26221F" stroke-width="0.9" opacity="0.65"/>
+    <line x1="18" y1="9.5" x2="18" y2="20.5" stroke="#26221F" stroke-width="0.9" opacity="0.65"/>
+    <rect x="10.5" y="20.5" width="11" height="2.6" rx="0.8" fill="#0B346E" stroke="#FCFAF2" stroke-width="0.9"/>
+  </svg>`
+);
+
+// 滑過可互動展品／列車時的復古剪票鉗游標
+const PUNCH_CURSOR_SVG = encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+    <circle cx="16" cy="16" r="12" fill="rgba(240, 94, 28, 0.2)"/>
+    <circle cx="10.5" cy="9.5" r="3.2" fill="none" stroke="#FFBA84" stroke-width="1.7"/>
+    <circle cx="21.5" cy="9.5" r="3.2" fill="none" stroke="#FFBA84" stroke-width="1.7"/>
+    <path d="M12.5 12 L17.5 19.5 M19.5 12 L14.5 19.5" stroke="#FCFAF2" stroke-width="2" stroke-linecap="round"/>
+    <rect x="12.5" y="19" width="7" height="5.5" rx="1" fill="#F05E1C" stroke="#FCFAF2" stroke-width="1"/>
+  </svg>`
+);
 
 const ROUTE_MILESTONES = [
   { t: 0.0, label: '三義車站' },
@@ -75,6 +101,11 @@ export function InteractiveMap({
       return next;
     });
   }, []);
+
+  // 破曉進度（0 = 深夜繁星，1 = 山嵐晨霧與暖橘曙光）
+  const dawnProgress = useMemo(() => {
+    return Math.min(1, visitedIds.length / TOTAL_EXPLORABLE_COUNT);
+  }, [visitedIds.length]);
 
   const [isLandscape, setIsLandscape] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
@@ -371,9 +402,7 @@ export function InteractiveMap({
         const targetT = isLandscape
           ? targetObj.landscapePos.x / 100
           : targetObj.portraitPos.y / 100;
-        if (targetObj.id !== BLOCK_INSTRUMENT_DATA.id) {
-          scrollToProgress(targetT, true);
-        }
+        scrollToProgress(targetT, true);
         if (onSelectStation) {
           onSelectStation(targetObj.id);
         }
@@ -671,8 +700,36 @@ export function InteractiveMap({
   const isCenterZoneActive = scrollProgress >= 0.25 && scrollProgress < 0.62;
   const isSouthZoneActive = scrollProgress >= 0.62 && scrollProgress <= 1.0;
 
+  // 清晨來臨時星點完全退場（1 -> 0），經緯網格與流星也隨之淡出
+  const starOpacity = Math.max(0, 1 - dawnProgress * 1.15);
+  const gridOpacity = Math.max(0.18, 1 - dawnProgress * 0.82);
+
   return (
     <div className="relative w-full h-full bg-[#040617] text-[#FCFAF2] overflow-hidden select-none font-serif">
+      {/* 電腦版提燈游標與可互動展品剪票鉗游標樣式 */}
+      <style>{`
+        @media (hover: hover) and (pointer: fine) {
+          .lantern-map-stage {
+            cursor: url("data:image/svg+xml;utf8,${LANTERN_CURSOR_SVG}") 16 12, grab;
+          }
+          .lantern-map-stage:active {
+            cursor: url("data:image/svg+xml;utf8,${LANTERN_CURSOR_SVG}") 16 12, grabbing;
+          }
+          .lantern-map-stage [data-map-interactive="true"],
+          .lantern-map-stage [data-map-interactive="true"] button {
+            cursor: url("data:image/svg+xml;utf8,${PUNCH_CURSOR_SVG}") 16 12, pointer;
+          }
+        }
+        @keyframes morningMistDrift {
+          0%, 100% {
+            transform: translate3d(0%, 0%, 0) scale(1);
+          }
+          50% {
+            transform: translate3d(-1.5%, 1%, 0) scale(1.03);
+          }
+        }
+      `}</style>
+
       {/* ================= FLOATING TOP-LEFT MAP GUIDE BUTTON ('?') ================= */}
       <button
         type="button"
@@ -873,11 +930,11 @@ export function InteractiveMap({
         ref={scrollContainerRef}
         onScroll={handleScroll}
         onMouseDown={handleContainerMouseDown}
-        className={`w-full h-full ${
+        className={`lantern-map-stage w-full h-full ${
           isLandscape ? 'overflow-x-auto overflow-y-hidden' : 'overflow-y-auto overflow-x-hidden'
-        } cursor-grab active:cursor-grabbing`}
+        }`}
       >
-        {/* Full Map Canvas — #040617 深藍色繁星、經緯網格與流星夜空畫布 */}
+        {/* Full Map Canvas — 由深夜繁星漸變至山嵐晨霧與暖橘曙光的畫布 */}
         <div
           className="relative night-sky-canvas overflow-hidden"
           style={{
@@ -885,16 +942,72 @@ export function InteractiveMap({
             height: `${canvasHeight}px`,
           }}
         >
-          {/* 細微經緯度網狀格子 */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 starfield-grid" />
+          {/* 1. 山嵐晨霧藍底層（深靛藍 → 霧藍 → 微暖晨嵐灰藍） */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 transition-opacity duration-1000 ease-out"
+            style={{
+              opacity: dawnProgress,
+              background: isLandscape
+                ? 'linear-gradient(105deg, #071124 0%, #10213D 42%, #1E3252 74%, #2F384E 100%)'
+                : 'linear-gradient(180deg, #2F384E 0%, #1E3252 34%, #10213D 72%, #071124 100%)',
+            }}
+          />
 
-          {/* 三層固定位置閃爍繁星 */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 starfield-layer-1" />
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 starfield-layer-2" />
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 starfield-layer-3" />
+          {/* 2. 穿過山稜邊緣的柔和暖橘曙光（像天邊剛透出微光，邊界化開不生硬） */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 transition-opacity duration-1000 ease-out"
+            style={{
+              opacity: dawnProgress,
+              background: isLandscape
+                ? 'radial-gradient(ellipse 52% 90% at 100% 32%, rgba(240, 94, 28, 0.24) 0%, rgba(255, 186, 132, 0.14) 38%, rgba(45, 62, 92, 0.05) 72%, transparent 100%)'
+                : 'radial-gradient(ellipse 100% 44% at 50% 0%, rgba(240, 94, 28, 0.24) 0%, rgba(255, 186, 132, 0.14) 38%, rgba(45, 62, 92, 0.05) 72%, transparent 100%)',
+            }}
+          />
 
-          {/* 偶爾劃過夜空的流星 */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+          {/* 3. 山谷薄霧與呼吸光感（讓晨光推移帶有空氣濕氣與層次） */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 transition-opacity duration-1000 ease-out"
+            style={{
+              opacity: dawnProgress * 0.85,
+              animation: 'morningMistDrift 14s ease-in-out infinite',
+              background:
+                'radial-gradient(ellipse 85% 65% at 58% 62%, rgba(166, 194, 224, 0.08) 0%, rgba(255, 186, 132, 0.05) 50%, transparent 85%)',
+            }}
+          />
+
+          {/* 細微經緯度網狀格子（清晨來臨時退淡） */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 starfield-grid transition-opacity duration-1000 ease-out"
+            style={{ opacity: gridOpacity }}
+          />
+
+          {/* 三層固定位置閃爍繁星（清晨來臨時完全隱入晨光退場） */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 starfield-layer-1 transition-opacity duration-1000 ease-out"
+            style={{ opacity: starOpacity }}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 starfield-layer-2 transition-opacity duration-1000 ease-out"
+            style={{ opacity: starOpacity }}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 starfield-layer-3 transition-opacity duration-1000 ease-out"
+            style={{ opacity: starOpacity }}
+          />
+
+          {/* 偶爾劃過夜空的流星（破曉後完全淡出） */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 overflow-hidden transition-opacity duration-1000 ease-out"
+            style={{ opacity: starOpacity }}
+          >
             <span className="shooting-star" style={{ top: '16%', left: '28%', animationDelay: '1.5s' }} />
             <span className="shooting-star" style={{ top: '24%', left: '62%', animationDelay: '6.2s' }} />
             <span className="shooting-star" style={{ top: '68%', left: '84%', animationDelay: '9.4s' }} />
@@ -1149,7 +1262,7 @@ export function InteractiveMap({
                   className={`absolute -translate-x-1/2 -translate-y-1/2 transition-transform duration-150 ${
                     isDebugMode
                       ? 'cursor-move ring-2 ring-dashed ring-[#FFBA84] p-1.5 bg-[#040617]/85 backdrop-blur-xs rounded'
-                      : 'cursor-pointer hover:scale-115 active:scale-95 drop-shadow-[0_4px_12px_rgba(0,0,0,0.85)]'
+                      : 'hover:scale-115 active:scale-95 drop-shadow-[0_4px_12px_rgba(0,0,0,0.85)]'
                   } ${isDragging ? 'scale-125 z-40' : ''}`}
                   style={{
                     left: `${pos.x}%`,

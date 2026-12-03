@@ -130,18 +130,7 @@ export function PrologueStage({ onComplete }: PrologueStageProps) {
                   className="writing-vertical-rl block w-[1.4em] leading-[1.4] whitespace-nowrap tracking-[0.25em]"
                   style={{ writingMode: 'vertical-rl' }}
                 >
-                  167次
-                </span>
-                <span className="sr-only">-</span>
-                <span
-                  aria-hidden="true"
-                  className="block w-[2px] h-[0.42em] bg-[#F05E1C] mt-[0.08em] mb-[0.34em] shrink-0"
-                />
-                <span
-                  className="writing-vertical-rl block w-[1.4em] leading-[1.4] whitespace-nowrap tracking-[0.25em]"
-                  style={{ writingMode: 'vertical-rl' }}
-                >
-                  勝興
+                  山線未眠167
                 </span>
               </h1>
             </div>
@@ -156,7 +145,7 @@ export function PrologueStage({ onComplete }: PrologueStageProps) {
           onClick={triggerExit}
           className="group inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 text-sm tracking-[0.18em] text-[#FCFAF2]/75 border border-[#FCFAF2]/25 hover:border-[#FFBA84] hover:text-[#FFBA84] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F05E1C] transition-colors duration-200 cursor-pointer whitespace-nowrap shrink-0"
         >
-          <span>略過序幕</span>
+          <span>略過</span>
           <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
         </button>
       </div>

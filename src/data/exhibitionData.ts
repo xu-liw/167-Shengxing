@@ -1,4 +1,4 @@
-// TypeScript type definitions and typed exports for 《167次-勝興》
+// TypeScript type definitions and typed exports for 《山線未眠 167》
 import {
   ARCHIVE_PLATES as _ARCHIVE_PLATES,
   BLOCK_INSTRUMENT_DATA as _BLOCK_INSTRUMENT_DATA,
