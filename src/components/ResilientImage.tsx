@@ -1,4 +1,5 @@
 import { ReactNode } from 'react';
+import { Loader2 } from 'lucide-react';
 import { useResolvedImage } from '../utils/assetResolver';
 
 interface ResilientImageProps {
@@ -22,14 +23,25 @@ export function ResilientImage({
 }: ResilientImageProps) {
   const { resolvedUrl, isChecking } = useResolvedImage(src, fallbackSrc);
 
+  if (isChecking) {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        className={`flex flex-col items-center justify-center gap-2.5 bg-[#141210] text-[#FFBA84] ${className}`}
+      >
+        <Loader2 className="w-6 h-6 animate-spin text-[#F05E1C]" aria-hidden="true" />
+        <span className="text-xs tracking-[0.18em] text-[#FCFAF2]/80">加載中</span>
+      </div>
+    );
+  }
+
   if (!resolvedUrl) {
     return (
       <div
         role="img"
         aria-label={alt}
-        className={`flex flex-col items-center justify-center bg-gradient-to-br from-[#1C1A18] via-[#0C0C0C] to-[#0B346E]/60 text-[#FCFAF2] p-6 text-center ${
-          isChecking ? 'animate-pulse' : ''
-        } ${className}`}
+        className={`flex flex-col items-center justify-center bg-gradient-to-br from-[#1C1A18] via-[#0C0C0C] to-[#0B346E]/60 text-[#FCFAF2] p-6 text-center ${className}`}
       >
         <div className="w-8 h-px bg-[#F05E1C] mb-3" />
         <p className="text-base tracking-[0.18em] text-[#FCFAF2]">{fallbackTitle}</p>
@@ -57,18 +69,28 @@ interface MapIconImageProps {
   fallback: ReactNode;
 }
 
-/**
- * Pure icon renderer for map markers & UI instruments.
- * Automatically renders the uploaded .png or .jpg once present in /public/images/,
- * and displays the clean geometric placeholder fallback without flicker before upload.
- */
 export function MapIconImage({
   iconFile,
   alt,
   className = 'w-12 h-12 object-contain',
   fallback,
 }: MapIconImageProps) {
-  const { resolvedUrl } = useResolvedImage(iconFile);
+  const { resolvedUrl, isChecking } = useResolvedImage(iconFile);
+
+  if (isChecking) {
+    return (
+      <div
+        role="status"
+        aria-label={`${alt}加載中`}
+        className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-[#040617]/85 border border-[#FFBA84]/45 flex items-center justify-center shadow-md"
+      >
+        <Loader2
+          className="w-4 h-4 sm:w-5 sm:h-5 animate-spin text-[#FFBA84]"
+          aria-hidden="true"
+        />
+      </div>
+    );
+  }
 
   if (!resolvedUrl) {
     return <>{fallback}</>;

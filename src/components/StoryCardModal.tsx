@@ -68,7 +68,7 @@ export function StoryCardModal({
         <div className="h-2.5 bg-[#FFBA84] shrink-0" />
         <div className="h-1 bg-[#F05E1C] shrink-0" />
 
-        {/* Modal Top Bar: 檔案規格標頭 + 純橘點（無「已探訪」文字）+ 關閉鈕 */}
+        {/* Modal Top Bar */}
         <div className="shrink-0 flex items-center justify-between gap-3 px-5 sm:px-8 pt-4 pb-3 border-b border-[#0C0C0C]/15 bg-[#FCFAF2]">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums tracking-[0.08em] text-[#0C0C0C]/75 min-w-0">
             {object.archiveNo && (
