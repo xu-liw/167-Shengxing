@@ -8,7 +8,6 @@ import { ALL_EXHIBITION_OBJECTS, ExhibitionTabId, MAINTENANCE_MODE } from './dat
 import { PUBLIC_ASSETS, useResolvedImage } from './utils/assetResolver';
 import {
   AppRoute,
-  getDocumentTitle,
   INITIAL_ROUTE,
   isSameRoute,
   isValidRoute,
@@ -75,14 +74,20 @@ function BackgroundAssetPreloader() {
 }
 
 export default function App() {
-  const isBypassPreview =
-    typeof window !== 'undefined' &&
-    new URLSearchParams(window.location.search).get('preview') === '1';
+  const searchParams =
+    typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+
+  const isBypassPreview = searchParams?.get('preview') === '1';
+  const isDirectMap = searchParams?.get('map') === '1';
+
+  const startingRoute: AppRoute = isDirectMap
+    ? { stage: 'main', tab: 'explore', modalId: null }
+    : INITIAL_ROUTE;
 
   const isUnderMaintenance = Boolean(MAINTENANCE_MODE) && !isBypassPreview;
   const [showMaintenanceAbout, setShowMaintenanceAbout] = useState(false);
 
-  const [route, setRoute] = useState<AppRoute>(INITIAL_ROUTE);
+  const [route, setRoute] = useState<AppRoute>(startingRoute);
   const routeRef = useRef<AppRoute>(route);
   routeRef.current = route;
 
@@ -95,24 +100,24 @@ export default function App() {
   const hasClickedMenuRef = useRef(false);
   const nudgeTimerRef = useRef<number | null>(null);
 
-  // Sync browser document title whenever route changes
+  // 統一網頁標籤頁名稱，避免分享或加入主畫面時抓到單一分頁名稱
   useEffect(() => {
     if (isUnderMaintenance) {
       document.title = '展覽調整中｜《山線未眠 167》1998 勝興・回憶舊山線線上策展';
       return;
     }
-    document.title = getDocumentTitle(route);
-  }, [route, isUnderMaintenance]);
+    document.title = '山線未眠 167｜1998 勝興・回憶舊山線線上策展';
+  }, [isUnderMaintenance]);
 
-  // Anchor initial history entry at prologue & subscribe to browser Back / Forward (popstate)
+  // Anchor initial history entry & subscribe to browser Back / Forward (popstate)
   useEffect(() => {
     if (typeof window === 'undefined' || isUnderMaintenance) return;
 
     const cleanUrl = `${window.location.pathname}${window.location.search}`;
-    window.history.replaceState({ route: INITIAL_ROUTE }, '', cleanUrl);
+    window.history.replaceState({ route: startingRoute }, '', cleanUrl);
 
     const handlePopState = (event: PopStateEvent) => {
-      const next = isValidRoute(event.state?.route) ? event.state.route : INITIAL_ROUTE;
+      const next = isValidRoute(event.state?.route) ? event.state.route : startingRoute;
       const prev = routeRef.current;
 
       setIsMenuOpen(false);
@@ -134,7 +139,7 @@ export default function App() {
       window.removeEventListener('popstate', handlePopState);
       soundEngine.dispose();
     };
-  }, [isUnderMaintenance]);
+  }, [isUnderMaintenance, startingRoute]);
 
   // After 1 minute from entering the website, show the orange dot on the menu icon
   // ONLY if the user has never clicked the menu or visited another tab within that first minute
