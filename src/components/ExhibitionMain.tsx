@@ -442,7 +442,7 @@ export function ExhibitionMain({
                     <div className="inline-flex items-center gap-1.5 text-xs tracking-[0.14em] shrink-0 pl-8 sm:pl-0">
                       {hasUrl ? (
                         <span className="inline-flex items-center gap-1.5 text-[#0B346E] group-hover:text-[#F05E1C] transition-colors">
-                          <span>前往網站</span>
+                          <span>前往連結</span>
                           <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                         </span>
                       ) : (

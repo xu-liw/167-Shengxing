@@ -600,20 +600,20 @@ export const CURATORIAL_CREDITS = [
 export const CULTURAL_LINKS = [
   {
     id: 'link-01',
-    title: '勝興車站歷史聚落與十六份老街（待替換）',
-    description: '保留完整的縣定古蹟木造站體與周邊山城聚落文化，相關網站介紹與連結待補。',
-    url: '',
+    title: '舊山線鐵道自行車',
+    description: '昔日舊山線軌跡騎行，親身穿越勝興車站、開天隧道與魚藤坪斷橋。',
+    url: 'https://www.oml-railbike.com/',
   },
   {
     id: 'link-02',
-    title: '舊山線鐵道自行車與龍騰斷橋園區（待替換）',
-    description: '沿昔日舊山線軌跡串聯勝興站、開天隧道與龍騰斷橋，相關網站介紹與連結待補。',
-    url: '',
+    title: '交通部觀光署｜勝興車站',
+    description: '介紹西部縱貫鐵路最高點、虎牙式木造站體建築特色，以及實地造訪的交通與周邊資訊。',
+    url: 'https://www.taiwan.net.tw/m1.aspx?sNo=0001110&id=C100_341',
   },
   {
     id: 'link-03',
-    title: '國家鐵道博物館籌備處（待替換）',
-    description: '收錄臺灣鐵道文史檔案、硬票與舊山線相關典藏資料，相關網站介紹與連結待補。',
-    url: '',
+    title: '國家文化記憶庫｜舊山線古蹟登錄',
+    description: '彙整勝興、泰安車站及大安溪鐵橋等六處舊山線古蹟的歷史背景、地震記憶與建築工法。',
+    url: 'https://tcmb.culture.tw/zh-tw/detail?indexCode=Culture_Event&id=236259',
   },
 ];
