@@ -67,6 +67,7 @@ export const PUBLIC_ASSETS = {
     bgmOldMountainLine: 'bgm_old_mountain_line.mp3',
     sfxBtnClick: 'sfx_btn_click.mp3',
     sfxBtnLocked: 'sfx_btn_locked.mp3',
+    sfxTicketDispense: 'sfx_ticket_dispense.mp3',
     sfxDaterStamp: 'sfx_dater_stamp.mp3',
     sfxBlockBell: 'sfx_block_bell.mp3',
     sfxTrainWhistle: 'sfx_train_whistle.mp3',

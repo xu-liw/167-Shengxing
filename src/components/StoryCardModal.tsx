@@ -45,7 +45,11 @@ export function StoryCardModal({
 
   const nextObject = useMemo(() => {
     if (!object?.nextStopId) return null;
-    return ALL_EXHIBITION_OBJECTS.find((item) => item.id === object.nextStopId) ?? null;
+    return (
+      ALL_EXHIBITION_OBJECTS.find(
+        (item: MapObject) => item.id === object.nextStopId
+      ) ?? null
+    );
   }, [object?.nextStopId]);
 
   if (!object || dismissedId === object.id || typeof document === 'undefined') {

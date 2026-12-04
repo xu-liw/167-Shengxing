@@ -743,10 +743,9 @@ class ExhibitionSoundEngine {
     });
   }
 
+  // ⑥ 售票機吐票出票聲（sfx_ticket_dispense.mp3）
   public playTicketDispense(): void {
-    if (this.isMuted || isPageInBackground()) return;
-    this.unlock();
-    this.runWithRunningContext((ctx, masterGain) => {
+    this.playMp3OrFallback(PUBLIC_ASSETS.audio.sfxTicketDispense, 0.75, (ctx, masterGain) => {
       const now = ctx.currentTime;
 
       [0, 0.12, 0.24, 0.38, 0.56].forEach((offset, idx) => {

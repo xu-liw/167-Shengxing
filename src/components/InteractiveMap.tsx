@@ -422,7 +422,9 @@ export function InteractiveMap({
 
   const handleNavigateNextObject = useCallback(
     (nextId: string) => {
-      const targetObj = ALL_EXHIBITION_OBJECTS.find((item) => item.id === nextId);
+      const targetObj = ALL_EXHIBITION_OBJECTS.find(
+        (item: MapObject) => item.id === nextId
+      );
       if (targetObj) {
         const targetT = isLandscape
           ? targetObj.landscapePos.x / 100

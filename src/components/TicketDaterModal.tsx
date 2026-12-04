@@ -9,7 +9,7 @@ import {
   RotateCcw,
   X,
 } from 'lucide-react';
-import { ALL_EXHIBITION_OBJECTS, MAP_OBJECTS } from '../data/exhibitionData';
+import { ALL_EXHIBITION_OBJECTS, MAP_OBJECTS, MapObject } from '../data/exhibitionData';
 import { useResolvedImage } from '../utils/assetResolver';
 import { soundEngine } from '../utils/soundEngine';
 import { ResilientImage } from './ResilientImage';
@@ -46,9 +46,15 @@ export function TicketDaterModal({
   };
 
   const nextObject = useMemo(() => {
-    const daterObj = MAP_OBJECTS.find((item) => item.id === 'dater-machine');
+    const daterObj = MAP_OBJECTS.find(
+      (item: MapObject) => item.id === 'dater-machine'
+    );
     if (!daterObj?.nextStopId) return null;
-    return ALL_EXHIBITION_OBJECTS.find((item) => item.id === daterObj.nextStopId) ?? null;
+    return (
+      ALL_EXHIBITION_OBJECTS.find(
+        (item: MapObject) => item.id === daterObj.nextStopId
+      ) ?? null
+    );
   }, []);
 
   const [selectedDateType, setSelectedDateType] = useState<'historical' | 'today'>('historical');

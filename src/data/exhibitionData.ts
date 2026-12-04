@@ -1,11 +1,13 @@
 // TypeScript type definitions and typed exports for 《山線未眠 167》
 import {
+  ALL_EXHIBITION_OBJECTS as _ALL_EXHIBITION_OBJECTS,
   ARCHIVE_PLATES as _ARCHIVE_PLATES,
   BLOCK_INSTRUMENT_DATA as _BLOCK_INSTRUMENT_DATA,
   BLOCK_SECTIONS as _BLOCK_SECTIONS,
   CULTURAL_LINKS as _CULTURAL_LINKS,
   CURATORIAL_CREDITS as _CURATORIAL_CREDITS,
   EXHIBITION_IMAGES as _EXHIBITION_IMAGES,
+  MAINTENANCE_MODE as _MAINTENANCE_MODE,
   MAP_OBJECTS as _MAP_OBJECTS,
   MAP_STATIONS as _MAP_STATIONS,
   NAV_ITEMS as _NAV_ITEMS,
@@ -36,6 +38,10 @@ export interface MapObject {
   shortName: string;
   subtitle?: string;
   type: MapObjectType;
+  archiveNo?: string;
+  locationCode?: string;
+  categoryTag?: string;
+  nextStopId?: string;
   kmMark?: string;
   isFocal?: boolean;
   isCenter?: boolean;
@@ -94,6 +100,9 @@ export interface ArchivePlate {
   id: string;
   title: string;
   subtitle?: string;
+  archiveNo?: string;
+  locationCode?: string;
+  categoryTag?: string;
   kmMark?: string;
   thumbnail?: string;
   image: string;
@@ -130,6 +139,8 @@ export interface ExhibitionImages {
   mountainTunnel: string;
 }
 
+export const MAINTENANCE_MODE: boolean = Boolean(_MAINTENANCE_MODE);
+export const ALL_EXHIBITION_OBJECTS: MapObject[] = _ALL_EXHIBITION_OBJECTS as MapObject[];
 export const EXHIBITION_IMAGES: ExhibitionImages = _EXHIBITION_IMAGES as ExhibitionImages;
 export const NAV_ITEMS: NavItem[] = _NAV_ITEMS as NavItem[];
 export const MAP_OBJECTS: MapObject[] = _MAP_OBJECTS as MapObject[];

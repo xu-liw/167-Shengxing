@@ -4,7 +4,12 @@ import { ExhibitionMain } from './components/ExhibitionMain';
 import { PrologueStage } from './components/PrologueStage';
 import { TicketMachineStage } from './components/TicketMachineStage';
 import { TopNavbar } from './components/TopNavbar';
-import { ALL_EXHIBITION_OBJECTS, ExhibitionTabId, MAINTENANCE_MODE } from './data/exhibitionData';
+import {
+  ALL_EXHIBITION_OBJECTS,
+  ExhibitionTabId,
+  MAINTENANCE_MODE,
+  MapObject,
+} from './data/exhibitionData';
 import { PUBLIC_ASSETS, useResolvedImage } from './utils/assetResolver';
 import {
   AppRoute,
@@ -40,20 +45,20 @@ function BackgroundAssetPreloader() {
     if (PUBLIC_ASSETS?.images?.uiTrain167) {
       set.add(PUBLIC_ASSETS.images.uiTrain167);
     }
-    ALL_EXHIBITION_OBJECTS.forEach((obj) => {
+    ALL_EXHIBITION_OBJECTS.forEach((obj: MapObject) => {
       if (obj.mapIcon) set.add(obj.mapIcon);
     });
     return Array.from(set);
   }, []);
 
   const storyAssets = useMemo(() => {
-    return ALL_EXHIBITION_OBJECTS.filter((obj) => Boolean(obj.image || obj.fallbackImage)).map(
-      (obj) => ({
-        id: obj.id,
-        src: obj.image,
-        fallbackSrc: obj.fallbackImage,
-      })
-    );
+    return ALL_EXHIBITION_OBJECTS.filter(
+      (obj: MapObject) => Boolean(obj.image || obj.fallbackImage)
+    ).map((obj: MapObject) => ({
+      id: obj.id,
+      src: obj.image,
+      fallbackSrc: obj.fallbackImage,
+    }));
   }, []);
 
   return (
@@ -297,7 +302,6 @@ export default function App() {
             activeMapModalId={null}
             onOpenMapModal={() => {}}
             onCloseMapModal={() => {}}
-            maintenanceMode={true}
           />
         </div>
       );
