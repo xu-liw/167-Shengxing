@@ -128,7 +128,7 @@ export function TicketDaterModal({
   const activeDateString = selectedDateType === 'historical' ? '87.09.23' : todayRocDate;
   const activeDateDisplay = selectedDateType === 'historical' ? '87.09.23' : todayRocDate;
 
-  // 渲染車票預覽（預留 ticket.png 圖面與日期鋼印位置）
+  // 渲染車票預覽（ticket.png 圖面與日期鋼印）
   useEffect(() => {
     if (!isOpen || forceClosed) return;
 
@@ -178,30 +178,20 @@ export function TicketDaterModal({
       ctx.fillText('放入 /public/images/ticket.png 後自動套用', width / 2, 266);
     }
 
-    // 鋼印日期位置（依滑動進度或已壓印狀態呈現）
+    // 鋼印日期（完成滑動壓印後直接呈現，壓印前不顯示虛線框）
     const showStamp = isStamped || slideProgress >= 0.85;
     if (showStamp) {
       ctx.save();
-      ctx.translate(width / 2, 650);
+      ctx.translate(width / 2, 700);
       ctx.rotate(-0.015);
       ctx.fillStyle = '#231834';
-      ctx.font = '700 32px "Cactus Classical Serif", "Noto Serif TC", serif';
+      ctx.font = '700 50px "Cactus Classical Serif", "Noto Serif TC", serif';
       ctx.textAlign = 'center';
       ctx.shadowColor = 'rgba(40, 20, 60, 0.35)';
       ctx.shadowBlur = 2;
       ctx.shadowOffsetX = 0.5;
       ctx.shadowOffsetY = 0.5;
       ctx.fillText(`- ${activeDateString} -`, 0, 0);
-      ctx.restore();
-    } else {
-      ctx.save();
-      ctx.strokeStyle = 'rgba(240, 94, 28, 0.45)';
-      ctx.setLineDash([4, 4]);
-      ctx.strokeRect(width / 2 - 125, 616, 250, 48);
-      ctx.fillStyle = 'rgba(240, 94, 28, 0.78)';
-      ctx.font = '400 14px "Cactus Classical Serif", "Noto Serif TC", serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('【鋼印日期位置】', width / 2, 645);
       ctx.restore();
     }
   }, [isOpen, forceClosed, activeDateString, isStamped, slideProgress, loadedTicketArtwork]);
@@ -210,7 +200,7 @@ export function TicketDaterModal({
     setSlideProgress(1);
     setIsDraggingSlide(false);
     setIsStamped(true);
-    setStampFeedback(`已完成「${activeDateString}」鋼印壓印，可於下方下載紀念車票。`);
+    setStampFeedback(`已完成「${activeDateString}」壓印，可於下方下載紀念車票。`);
     soundEngine.playMechanicalStamp();
   }, [activeDateString]);
 
@@ -307,13 +297,13 @@ export function TicketDaterModal({
         <div className="shrink-0 flex items-start justify-between gap-3 px-5 sm:px-8 pt-4 pb-3 border-b border-[#0C0C0C]/15 bg-[#FCFAF2]">
           <div className="min-w-0">
             <p className="text-xs tracking-[0.16em] text-[#0B346E]">
-              勝興車站 · 日期壓印工作台
+              勝興車站 · 軋日機
             </p>
             <h2
               id="dater-modal-title"
               className="mt-1 text-xl sm:text-3xl tracking-[0.12em] text-[#0C0C0C] font-normal"
             >
-              台鐵鑄鐵軋日機
+              台鐵車票軋日機
             </h2>
           </div>
 
@@ -331,15 +321,15 @@ export function TicketDaterModal({
         <div className="flex-1 overflow-y-auto overscroll-contain px-5 sm:px-8 py-5 sm:py-6 space-y-6">
           {/* 精簡說明 */}
           <p className="text-sm leading-[1.85] text-[#0C0C0C]/80">
-            選擇要壓印的日期後，由左至右滑動下方壓印軌跡，模擬鑄鐵軋日機將乘車日期壓印在紀念車票上。
+            選擇壓印日期 → 由左至右滑動壓印軌跡 → 乘車日期將壓印於車票上！
           </p>
 
           {/* 尚未購票提示 */}
           {!hasTicket && (
             <div className="p-3.5 bg-[#FFBA84]/15 border-l-3 border-[#F05E1C] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs leading-[1.75] text-[#0C0C0C]/85">
               <p>
-                <span className="font-semibold text-[#F05E1C]">尚未取得車票：</span>
-                請先至售票機完成購票，再回來體驗左右滑動壓印。
+                <span className="font-semibold text-[#F05E1C]">提示：</span>
+                請先至售票機完成購票，再回來體驗軋日。
               </p>
               {onOpenTicketMachine && (
                 <button
@@ -407,9 +397,9 @@ export function TicketDaterModal({
             <div className="mx-auto w-full max-w-[420px] aspect-[4/3] overflow-hidden border border-[#0C0C0C]/20 bg-[#181512]">
               <ResilientImage
                 src={DATER_MACHINE_IMAGE_ASSET}
-                alt="台鐵鑄鐵軋日機"
+                alt="台鐵車票軋日機"
                 className="w-full h-full object-contain"
-                fallbackTitle="台鐵鑄鐵軋日機"
+                fallbackTitle="台鐵車票軋日機"
                 fallbackSubtitle="請放入 /public/images/dater-machine.png"
               />
             </div>
@@ -519,7 +509,7 @@ export function TicketDaterModal({
                     紀念車票已就緒，可下載儲存。
                   </span>
                 ) : (
-                  <span>完成左側至右側滑動壓印後即可下載紀念車票。</span>
+                  <span>完成壓印即可下載紀念車票。</span>
                 )}
               </div>
 
