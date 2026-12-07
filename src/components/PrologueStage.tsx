@@ -115,7 +115,7 @@ export function PrologueStage({ onComplete }: PrologueStageProps) {
               />
               <h1 className="flex flex-col items-center text-2xl sm:text-3xl md:text-4xl text-[#FCFAF2] font-normal">
                 <span
-                  className="writing-vertical-rl block w-[1.4em] leading-[1.4] whitespace-nowrap tracking-[0.25em]"
+                  className="italic writing-vertical-rl block w-[1.4em] leading-[1.4] whitespace-nowrap tracking-[0.25em]"
                   style={{ writingMode: 'vertical-rl' }}
                 >
                   山線未眠167
