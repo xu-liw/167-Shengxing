@@ -48,28 +48,11 @@ interface Rocket {
   style: BurstStyle;
 }
 
-// 延續策展主色，並區分「高溫核心色 → 主色光暈 → 冷卻餘燼色」
 const FIREWORK_THEMES = [
-  {
-    core: '#FFF7E8',
-    main: '#F05E1C', // 莒光橘
-    ember: '#8C2D0B',
-  },
-  {
-    core: '#FFF9ED',
-    main: '#FFBA84', // 暖杏光
-    ember: '#9E5B2B',
-  },
-  {
-    core: '#FFFFFF',
-    main: '#FFE3B3', // 站房暖燈金
-    ember: '#8F6B32',
-  },
-  {
-    core: '#F2F8FF',
-    main: '#9EC5FF', // 勘測星藍
-    ember: '#36588C',
-  },
+  { core: '#FFF7E8', main: '#F05E1C', ember: '#8C2D0B' },
+  { core: '#FFF9ED', main: '#FFBA84', ember: '#9E5B2B' },
+  { core: '#FFFFFF', main: '#FFE3B3', ember: '#8F6B32' },
+  { core: '#F2F8FF', main: '#9EC5FF', ember: '#36588C' },
 ] as const;
 
 const STANDARD_SCHEDULE: Array<{ delay: number; grand?: boolean; style?: BurstStyle }> = [
@@ -84,7 +67,6 @@ const STANDARD_SCHEDULE: Array<{ delay: number; grand?: boolean; style?: BurstSt
   { delay: 2800, style: 'doubleRing' },
 ];
 
-// 12 處全探索完走加長版：層次更豐富、含柳垂與雙環壓軸
 const FINALE_SCHEDULE: Array<{ delay: number; grand?: boolean; style?: BurstStyle }> = [
   { delay: 0, style: 'chrysanthemum' },
   { delay: 320, style: 'doubleRing' },
@@ -152,7 +134,6 @@ export function MapFireworksCanvas({
       const theme = FIREWORK_THEMES[themeIndex % FIREWORK_THEMES.length];
       const secondaryTheme = FIREWORK_THEMES[(themeIndex + 1) % FIREWORK_THEMES.length];
 
-      // 1. 爆心瞬時氛圍閃光（模擬火藥引爆照亮夜空雲霧）
       flashes.push({
         x: cx,
         y: cy,
@@ -161,12 +142,10 @@ export function MapFireworksCanvas({
         color: theme.main,
       });
 
-      // 2. 根據煙火類型產生不同物理特性的星屑
       if (style === 'doubleRing') {
         const outerCount = isGrand ? 84 : 58;
         const innerCount = isGrand ? 42 : 28;
 
-        // 外圈主色星芒
         for (let i = 0; i < outerCount; i++) {
           const angle = (Math.PI * 2 * i) / outerCount + (Math.random() - 0.5) * 0.08;
           const speed = (isGrand ? 5.6 : 4.2) + (Math.random() - 0.5) * 0.65;
@@ -189,7 +168,6 @@ export function MapFireworksCanvas({
           });
         }
 
-        // 內圈副色星蕊
         for (let i = 0; i < innerCount; i++) {
           const angle = (Math.PI * 2 * i) / innerCount + (Math.random() - 0.5) * 0.12;
           const speed = (isGrand ? 2.9 : 2.1) + (Math.random() - 0.5) * 0.45;
@@ -215,11 +193,10 @@ export function MapFireworksCanvas({
       }
 
       if (style === 'willow') {
-        // 柳垂煙火：長尾跡、高空氣阻力、緩慢垂落與閃爍餘燼
         const count = isGrand ? 92 : 62;
         for (let i = 0; i < count; i++) {
           const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.16;
-          const speed = (isGrand ? 2.2 + Math.random() * 4.6 : 1.8 + Math.random() * 3.4);
+          const speed = isGrand ? 2.2 + Math.random() * 4.6 : 1.8 + Math.random() * 3.4;
           particles.push({
             x: cx,
             y: cy,
@@ -241,13 +218,11 @@ export function MapFireworksCanvas({
         return;
       }
 
-      // 經典菊花煙火（Chrysanthemum）：放射狀均勻展開＋細碎銀白閃星
       const count = isGrand ? 96 : 64;
       for (let i = 0; i < count; i++) {
         const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.1;
-        const speed = (isGrand ? 2.4 + Math.random() * 4.4 : 1.9 + Math.random() * 3.3);
-        const useAccent = i % 6 === 0;
-        const chosen = useAccent ? secondaryTheme : theme;
+        const speed = isGrand ? 2.4 + Math.random() * 4.4 : 1.9 + Math.random() * 3.3;
+        const chosen = i % 6 === 0 ? secondaryTheme : theme;
         particles.push({
           x: cx,
           y: cy,
@@ -270,18 +245,15 @@ export function MapFireworksCanvas({
 
     const launchRocket = (isGrand = false, style: BurstStyle = 'chrysanthemum') => {
       const xRatio = isGrand ? 0.32 + Math.random() * 0.36 : 0.16 + Math.random() * 0.68;
-      const startX = w * xRatio;
-      const targetY = h * (isGrand ? 0.2 + Math.random() * 0.13 : 0.17 + Math.random() * 0.33);
-      const paletteIndex = Math.floor(Math.random() * FIREWORK_THEMES.length);
       rockets.push({
-        x: startX,
+        x: w * xRatio,
         y: h + 10,
-        targetY,
+        targetY: h * (isGrand ? 0.2 + Math.random() * 0.13 : 0.17 + Math.random() * 0.33),
         vx: (Math.random() - 0.5) * 0.9,
         vy: -(isGrand ? 8.8 + Math.random() * 1.4 : 7.2 + Math.random() * 1.6),
         wobblePhase: Math.random() * Math.PI * 2,
         wobbleSpeed: 0.12 + Math.random() * 0.08,
-        paletteIndex,
+        paletteIndex: Math.floor(Math.random() * FIREWORK_THEMES.length),
         isGrand,
         style,
       });
@@ -303,11 +275,9 @@ export function MapFireworksCanvas({
     const render = (now: number) => {
       ctx.clearRect(0, 0, w, h);
 
-      // 使用 lighter 混色模式讓火花交疊時呈現真實高溫白熱光感
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
 
-      // 1. 爆心瞬時氛圍光暈
       for (let i = flashes.length - 1; i >= 0; i--) {
         const f = flashes[i];
         f.alpha -= 0.018;
@@ -326,7 +296,6 @@ export function MapFireworksCanvas({
         ctx.fill();
       }
 
-      // 2. 升空火藥軌跡與微弱推進火花
       for (let i = rockets.length - 1; i >= 0; i--) {
         const r = rockets[i];
         r.wobblePhase += r.wobbleSpeed;
@@ -334,7 +303,6 @@ export function MapFireworksCanvas({
         r.y += r.vy;
         r.vy += 0.095;
 
-        // 推進尾焰微粒
         if (Math.random() < 0.75) {
           particles.push({
             x: r.x + (Math.random() - 0.5) * 2,
@@ -368,11 +336,10 @@ export function MapFireworksCanvas({
         }
       }
 
-      // 3. 炸開星屑：依生命週期從「白熱核心 → 主色光暈 → 餘燼微光」自然演變
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         p.trail.push({ x: p.x, y: p.y });
-        const maxTrailLen = p.gravity > 0.048 ? 11 : 8; // 柳垂煙火保留更長餘燼弧線
+        const maxTrailLen = p.gravity > 0.048 ? 11 : 8;
         if (p.trail.length > maxTrailLen) p.trail.shift();
 
         p.vx *= p.drag;
@@ -386,14 +353,12 @@ export function MapFireworksCanvas({
           continue;
         }
 
-        // 閃爍星屑（Strobe / Crackling）
         let renderAlpha = p.alpha;
         if (p.twinkle && p.alpha < 0.65) {
           p.twinklePhase = (p.twinklePhase || 0) + 0.45;
           renderAlpha *= 0.45 + 0.55 * Math.abs(Math.sin(p.twinklePhase));
         }
 
-        // 漸層尾跡
         if (p.trail.length > 1) {
           const tailStart = p.trail[0];
           const lineGrad = ctx.createLinearGradient(tailStart.x, tailStart.y, p.x, p.y);
@@ -414,7 +379,6 @@ export function MapFireworksCanvas({
           ctx.stroke();
         }
 
-        // 火星外暈 + 高溫核心點
         ctx.globalAlpha = Math.max(0, renderAlpha);
         const haloRadius = p.size * 2.4;
         const haloGrad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, haloRadius);

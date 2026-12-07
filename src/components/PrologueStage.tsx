@@ -22,14 +22,7 @@ export function PrologueStage({ onComplete }: PrologueStageProps) {
   }, [onComplete]);
 
   useEffect(() => {
-    // Line 1: delay 0.4s + duration 2.15s -> finishes at ~2.55s
-    // Line 2: delay 2.5s + duration 2.15s -> finishes at ~4.65s
-    // Line 3: delay 4.6s + duration 2.15s -> finishes at ~6.75s (all 3 lines fully visible)
-    // Hold for 3 seconds after all 3 lines have appeared -> 6.75s + 3s = ~9.8s
-    const autoTimer = window.setTimeout(() => {
-      triggerExit();
-    }, 9800);
-
+    const autoTimer = window.setTimeout(triggerExit, 9800);
     return () => {
       window.clearTimeout(autoTimer);
       if (exitTimerRef.current !== null) {
@@ -45,23 +38,20 @@ export function PrologueStage({ onComplete }: PrologueStageProps) {
         isFadingOut ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
     >
-      {/* Subtle atmospheric vignette evoking night mountain mist */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(240,94,28,0.08)_0%,rgba(12,12,12,0.96)_62%,#0C0C0C_100%)]"
       />
 
-      {/* Quiet exhibition date index at top-left */}
       <div className="absolute top-6 left-6 sm:top-8 sm:left-10 z-10 flex items-center gap-3 text-xs tracking-[0.22em] text-[#FCFAF2]/55 font-mono tabular-nums">
         <span>1998.09.23</span>
         <span aria-hidden="true">/</span>
         <span>21:10</span>
       </div>
 
-      {/* Centered 3-part vertical typography group with preserved descending staircase order */}
+      {/* 直排階梯文字主視覺 */}
       <div className="relative z-10 my-auto w-full flex items-center justify-center">
         <div className="flex flex-row-reverse items-start justify-center gap-8 sm:gap-12 md:gap-16">
-          {/* Line 1 (Rightmost column group, highest step — 3 explicit single-line columns to prevent iOS Safari vertical-rl width collapse) */}
           <div className="pt-0 shrink-0">
             <p
               className="animate-prologue-line flex flex-row-reverse items-start gap-3 sm:gap-5 text-[15px] sm:text-lg md:text-[21px] text-[#FCFAF2]/90"
@@ -88,7 +78,6 @@ export function PrologueStage({ onComplete }: PrologueStageProps) {
             </p>
           </div>
 
-          {/* Line 2 (Middle column, second step) */}
           <div className="pt-10 sm:pt-12 md:pt-12 shrink-0">
             <p
               className="animate-prologue-line flex flex-col items-center w-[1.4em] text-base sm:text-xl md:text-2xl text-[#FFBA84]"
@@ -115,7 +104,6 @@ export function PrologueStage({ onComplete }: PrologueStageProps) {
             </p>
           </div>
 
-          {/* Line 3 (Leftmost focal title, third step) */}
           <div className="pt-20 sm:pt-24 md:pt-24 shrink-0">
             <div
               className="animate-prologue-line flex flex-col items-center gap-4 w-[1.4em]"
@@ -138,7 +126,6 @@ export function PrologueStage({ onComplete }: PrologueStageProps) {
         </div>
       </div>
 
-      {/* Bottom control bar with Skip button (>=44px touch target) */}
       <div className="absolute bottom-6 right-6 sm:bottom-8 sm:right-10 z-10 flex items-center gap-6">
         <button
           type="button"

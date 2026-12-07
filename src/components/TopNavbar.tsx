@@ -30,7 +30,6 @@ export function TopNavbar({
   onOpenTicketMachine,
   shouldNudgeMenu = false,
 }: TopNavbarProps) {
-  // 預設為深色模式（dark），並從 localStorage 讀取使用者先前偏好
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     if (typeof window === 'undefined') return 'dark';
     try {
@@ -46,12 +45,7 @@ export function TopNavbar({
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
-    const root = document.documentElement;
-    if (theme === 'light') {
-      root.classList.add('light-theme');
-    } else {
-      root.classList.remove('light-theme');
-    }
+    document.documentElement.classList.toggle('light-theme', theme === 'light');
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, theme);
     } catch {
@@ -87,9 +81,7 @@ export function TopNavbar({
     if (recent.length >= 5) {
       titleClickTimestampsRef.current = [];
       soundEngine.playSelectClick();
-      if (activeTab !== 'explore') {
-        onSelectTab('explore');
-      }
+      if (activeTab !== 'explore') onSelectTab('explore');
       window.setTimeout(() => {
         window.dispatchEvent(new CustomEvent('trigger-map-fireworks'));
       }, 120);
@@ -97,19 +89,15 @@ export function TopNavbar({
     }
 
     titleClickTimestampsRef.current = recent;
-
-    if (activeTab !== 'explore') {
-      onSelectTab('explore');
-    }
+    if (activeTab !== 'explore') onSelectTab('explore');
     window.dispatchEvent(new CustomEvent('center-shengxing'));
   };
 
   return (
     <>
-      {/* Fixed 3-Zone Top Navigation Bar */}
       <header className="theme-adaptive fixed top-0 left-0 right-0 z-40 h-16 bg-[#FCFAF2]/95 backdrop-blur-sm border-b border-[#0C0C0C]/12">
         <div className="max-w-[1240px] h-full mx-auto px-4 sm:px-8 grid grid-cols-3 items-center">
-          {/* Left Zone: Hamburger Menu Button (with top-right orange dot hint after 1 minute) */}
+          {/* 左側：選單按鈕 */}
           <div className="relative flex items-center justify-start">
             <button
               type="button"
@@ -139,7 +127,7 @@ export function TopNavbar({
             </button>
           </div>
 
-          {/* Center Zone: Centered Brand Title 「山線未眠 167」 */}
+          {/* 中央：主標題 */}
           <div className="flex items-center justify-center">
             <button
               type="button"
@@ -151,7 +139,7 @@ export function TopNavbar({
             </button>
           </div>
 
-          {/* Right Zone: Theme Toggle (Dark/Light) & Mute Toggle */}
+          {/* 右側：深淺色與音效切換 */}
           <div className="flex items-center justify-end gap-1 sm:gap-2">
             <button
               type="button"
@@ -191,7 +179,7 @@ export function TopNavbar({
         </div>
       </header>
 
-      {/* Backdrop Overlay for Slide-Out Drawer */}
+      {/* 抽屜式導覽選單 */}
       <div
         aria-hidden={!isMenuOpen}
         onClick={onCloseMenu}
@@ -200,7 +188,6 @@ export function TopNavbar({
         }`}
       />
 
-      {/* Slide-Out Exhibition Navigation Drawer */}
       <aside
         id="exhibition-nav-drawer"
         aria-label="展覽分頁選單"
@@ -210,7 +197,6 @@ export function TopNavbar({
         }`}
       >
         <div>
-          {/* Drawer Header */}
           <div className="flex items-center justify-between pb-5 border-b border-[#FCFAF2]/15">
             <div>
               <p className="text-[11px] tracking-[0.2em] text-[#FFBA84]">1998 勝興・回憶舊山線線上策展</p>
@@ -226,7 +212,6 @@ export function TopNavbar({
             </button>
           </div>
 
-          {/* 4 Main Exhibition Pages */}
           <nav className="mt-6 flex flex-col">
             {NAV_ITEMS.map((item) => {
               const isActive = activeTab === item.id;
@@ -266,7 +251,6 @@ export function TopNavbar({
           </nav>
         </div>
 
-        {/* Bottom Drawer Utilities: Replay Intro / Ticket Machine */}
         <div className="pt-6 border-t border-[#FCFAF2]/15 space-y-2">
           <p className="text-[11px] tracking-[0.18em] text-[#FCFAF2]/45 mb-2">重溫序曲</p>
           <div className="flex items-center gap-3">

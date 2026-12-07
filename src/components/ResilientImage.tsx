@@ -3,9 +3,7 @@ import { Loader2 } from 'lucide-react';
 import { useResolvedImage } from '../utils/assetResolver';
 
 interface ResilientImageProps {
-  /** Preferred image filename under /public/images/ (auto-tries .png and .jpg) or full URL */
   src: string;
-  /** Optional bundled fallback image if neither .png nor .jpg exists in /public/images/ yet */
   fallbackSrc?: string;
   alt: string;
   className?: string;
@@ -61,11 +59,9 @@ export function ResilientImage({
 }
 
 interface MapIconImageProps {
-  /** Expected filename under /public/images/ (auto-tries .png, .jpg, .jpeg) */
   iconFile?: string;
   alt: string;
   className?: string;
-  /** Fallback visual element rendered cleanly until the user uploads the icon image */
   fallback: ReactNode;
 }
 

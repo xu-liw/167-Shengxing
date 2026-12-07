@@ -8,17 +8,15 @@ interface TicketMachineStageProps {
   onReplayPrologue: () => void;
 }
 
+const STATIONS_ROW_1 = ['台北', '板橋', '新竹', '苗栗', '三義'] as const;
+const STATIONS_ROW_2 = ['勝興', '泰安', '后里', '豐原', '台中'] as const;
+
 export function TicketMachineStage({
   onComplete,
   onSkip,
   onReplayPrologue,
 }: TicketMachineStageProps) {
-  // 5 Guided Steps:
-  // Step 1: Click '一張'
-  // Step 2: Click '莒光'
-  // Step 3: Click '全票'
-  // Step 4: Click '勝興' (LED reveals '238')
-  // Step 5: Click Coin Slot (Pay and enter website)
+  // 5 步購票流程：1.一張 → 2.莒光 → 3.全票 → 4.勝興 → 5.投幣
   const [currentStep, setCurrentStep] = useState<number>(1);
   const [isExiting, setIsExiting] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
@@ -26,9 +24,7 @@ export function TicketMachineStage({
 
   useEffect(() => {
     return () => {
-      if (exitTimerRef.current !== null) {
-        window.clearTimeout(exitTimerRef.current);
-      }
+      if (exitTimerRef.current !== null) window.clearTimeout(exitTimerRef.current);
     };
   }, []);
 
@@ -42,44 +38,14 @@ export function TicketMachineStage({
     soundEngine.playRejectBuzz();
   }, []);
 
-  const handleSelectQuantity = () => {
+  const advanceStep = (expectedStep: number) => {
     if (isExiting) return;
-    if (currentStep !== 1) {
+    if (currentStep !== expectedStep) {
       handleLockedClick();
       return;
     }
     playClickSound();
-    setCurrentStep(2);
-  };
-
-  const handleSelectTrain = () => {
-    if (isExiting) return;
-    if (currentStep !== 2) {
-      handleLockedClick();
-      return;
-    }
-    playClickSound();
-    setCurrentStep(3);
-  };
-
-  const handleSelectType = () => {
-    if (isExiting) return;
-    if (currentStep !== 3) {
-      handleLockedClick();
-      return;
-    }
-    playClickSound();
-    setCurrentStep(4);
-  };
-
-  const handleSelectStation = () => {
-    if (isExiting) return;
-    if (currentStep !== 4) {
-      handleLockedClick();
-      return;
-    }
-    playClickSound();
-    setCurrentStep(5);
+    setCurrentStep(expectedStep + 1);
   };
 
   const handleInsertCoin = () => {
@@ -91,9 +57,7 @@ export function TicketMachineStage({
     playClickSound();
     soundEngine.playTicketDispense();
     setIsExiting(true);
-    exitTimerRef.current = window.setTimeout(() => {
-      onComplete();
-    }, 350);
+    exitTimerRef.current = window.setTimeout(onComplete, 350);
   };
 
   const handleSkipMachine = useCallback(() => {
@@ -101,9 +65,7 @@ export function TicketMachineStage({
     playClickSound();
     setIsHelpOpen(false);
     setIsExiting(true);
-    exitTimerRef.current = window.setTimeout(() => {
-      onSkip();
-    }, 350);
+    exitTimerRef.current = window.setTimeout(onSkip, 350);
   }, [isExiting, onSkip, playClickSound]);
 
   const handleReplay = useCallback(() => {
@@ -111,16 +73,8 @@ export function TicketMachineStage({
     playClickSound();
     setIsHelpOpen(false);
     setIsExiting(true);
-    exitTimerRef.current = window.setTimeout(() => {
-      onReplayPrologue();
-    }, 350);
+    exitTimerRef.current = window.setTimeout(onReplayPrologue, 350);
   }, [isExiting, onReplayPrologue, playClickSound]);
-
-  const handleOpenHelp = () => {
-    if (isExiting) return;
-    playClickSound();
-    setIsHelpOpen(true);
-  };
 
   useEffect(() => {
     if (!isHelpOpen) return;
@@ -131,9 +85,6 @@ export function TicketMachineStage({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isHelpOpen]);
 
-  const STATIONS_ROW_1 = ['台北', '板橋', '新竹', '苗栗', '三義'];
-  const STATIONS_ROW_2 = ['勝興', '泰安', '后里', '豐原', '台中'];
-
   return (
     <main
       aria-label="台鐵按鍵式自動售票機"
@@ -142,7 +93,6 @@ export function TicketMachineStage({
       }`}
     >
       <div className="min-h-full w-full flex flex-col items-center justify-start sm:justify-center px-2.5 py-3 sm:p-4">
-        {/* Top Breadcrumb Utility */}
         <div className="w-full max-w-[480px] flex items-center justify-between gap-4 mb-2 px-1 text-[11px] tracking-[0.14em] text-[#FCFAF2]/60 shrink-0">
           <button
             type="button"
@@ -159,36 +109,30 @@ export function TicketMachineStage({
           </span>
         </div>
 
-        {/* Upright Ticket Machine Chassis */}
+        {/* 售票機機身 */}
         <div className="relative w-full max-w-[480px] flex flex-col gap-2 sm:gap-2.5 bg-[#0B346E] border-4 border-[#C8CCD4] shadow-[0_0_0_2px_#343842,0_20px_50px_rgba(0,0,0,0.95)] rounded-lg p-2.5 sm:p-3 shrink-0">
-          {/* Machine Head Fascia */}
           <header className="bg-[#082652] border border-[#FCFAF2]/20 rounded-t-sm px-3 py-1.5 flex items-center justify-between text-[#FCFAF2] shrink-0">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleSkipMachine}
-                aria-label="略過購票"
-                title="略過購機"
-                className="group w-3.5 h-3.5 rounded-full bg-[#F05E1C] shadow-[0_0_6px_#F05E1C] inline-flex items-center justify-center cursor-pointer transition-transform hover:scale-110 active:scale-95 focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[#FFBA84]"
-              >
-                <X
-                  className="w-2.5 h-2.5 text-[#082652]/55 group-hover:text-[#0C0C0C]/90 transition-colors"
-                  strokeWidth={2.5}
-                  aria-hidden="true"
-                />
-              </button>
-              <h1 className="text-xs sm:text-sm font-serif font-bold tracking-[0.18em]" />
-            </div>
-            <span className="text-[10px] font-mono tracking-wider text-[#FFBA84]" />
+            <button
+              type="button"
+              onClick={handleSkipMachine}
+              aria-label="略過購票"
+              title="略過購票"
+              className="group w-3.5 h-3.5 rounded-full bg-[#F05E1C] shadow-[0_0_6px_#F05E1C] inline-flex items-center justify-center cursor-pointer transition-transform hover:scale-110 active:scale-95 focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[#FFBA84]"
+            >
+              <X
+                className="w-2.5 h-2.5 text-[#082652]/55 group-hover:text-[#0C0C0C]/90 transition-colors"
+                strokeWidth={2.5}
+                aria-hidden="true"
+              />
+            </button>
           </header>
 
-          {/* 1. TOP ROW: Payment & Display Area */}
+          {/* 5. 付款與金額顯示 */}
           <section
             aria-label="付款與金額區"
             className="bg-[#FCFAF2] text-[#0C0C0C] rounded-md p-2 shadow-inner border border-[#082652]/40 shrink-0"
           >
             <div className="grid grid-cols-12 gap-2 items-center">
-              {/* Left: Bill Slot Replica */}
               <div className="col-span-4 flex flex-col items-center">
                 <span className="text-[9px] font-bold text-[#0B346E] tracking-[0.06em] mb-1">
                   NT$100元紙鈔插入口
@@ -201,7 +145,6 @@ export function TicketMachineStage({
                 </span>
               </div>
 
-              {/* Center: Coin Slot */}
               <div className="col-span-4 flex flex-col items-center">
                 <span className="text-[9px] font-bold text-[#0B346E] tracking-[0.06em] mb-1">
                   硬幣投入口
@@ -234,7 +177,6 @@ export function TicketMachineStage({
                 </span>
               </div>
 
-              {/* Right: Section 5 Payment & Red LED Display */}
               <div className="col-span-4 flex flex-col items-end">
                 <span className="text-[9px] font-bold text-[#0B346E] tracking-[0.06em] mb-1">
                   5 付費模式
@@ -252,7 +194,7 @@ export function TicketMachineStage({
             </div>
           </section>
 
-          {/* 2. SECOND ROW: Quantity & Train Class */}
+          {/* 1. 張數 & 2. 車種 */}
           <div className="grid grid-cols-2 gap-2 shrink-0">
             <section
               aria-label="1 請按張數鍵"
@@ -267,7 +209,7 @@ export function TicketMachineStage({
               <div className="grid grid-cols-4 gap-1">
                 <button
                   type="button"
-                  onClick={handleSelectQuantity}
+                  onClick={() => advanceStep(1)}
                   aria-disabled={currentStep !== 1}
                   className={`min-h-[42px] rounded-xs text-xs font-bold transition-all flex flex-col items-center justify-center ${
                     currentStep === 1
@@ -316,7 +258,7 @@ export function TicketMachineStage({
 
                 <button
                   type="button"
-                  onClick={handleSelectTrain}
+                  onClick={() => advanceStep(2)}
                   aria-disabled={currentStep !== 2}
                   className={`min-h-[42px] rounded-xs text-xs font-bold transition-all flex flex-col items-center justify-center ${
                     currentStep === 2
@@ -344,7 +286,7 @@ export function TicketMachineStage({
             </section>
           </div>
 
-          {/* 3. THIRD ROW: Ticket Type */}
+          {/* 3. 票種 */}
           <section
             aria-label="3 請按票種鍵"
             className="bg-[#FCFAF2] text-[#0C0C0C] rounded-md p-2 shadow-inner border border-[#082652]/40 shrink-0"
@@ -358,7 +300,7 @@ export function TicketMachineStage({
             <div className="grid grid-cols-6 gap-1.5">
               <button
                 type="button"
-                onClick={handleSelectType}
+                onClick={() => advanceStep(3)}
                 aria-disabled={currentStep !== 3}
                 className={`min-h-[42px] rounded-xs text-xs font-bold transition-all flex flex-col items-center justify-center ${
                   currentStep === 3
@@ -393,7 +335,11 @@ export function TicketMachineStage({
               </button>
               <button
                 type="button"
-                onClick={handleOpenHelp}
+                onClick={() => {
+                  if (isExiting) return;
+                  playClickSound();
+                  setIsHelpOpen(true);
+                }}
                 className="min-h-[42px] rounded-xs text-[10px] bg-[#2E4A62] hover:bg-[#3A5D7B] text-[#FCFAF2] border border-[#1C3042] cursor-pointer active:scale-95 transition-all flex items-center justify-center font-medium"
                 title="查看購票說明"
               >
@@ -402,7 +348,7 @@ export function TicketMachineStage({
             </div>
           </section>
 
-          {/* 4. FOURTH ROW: Large Station Panel */}
+          {/* 4. 到達站 */}
           <section
             aria-label="4 請按到達站鍵後付費"
             className="bg-[#FCFAF2] text-[#0C0C0C] rounded-md p-2.5 shadow-inner border border-[#082652]/40 flex flex-col"
@@ -411,9 +357,7 @@ export function TicketMachineStage({
               <span className="text-[11px] font-bold text-[#0B346E] tracking-[0.08em]">
                 4 請按到達站鍵後付費
               </span>
-              <span className="text-[8px] font-mono text-[#0C0C0C]/50">
-                DESTINATION
-              </span>
+              <span className="text-[8px] font-mono text-[#0C0C0C]/50">DESTINATION</span>
             </div>
 
             <div className="grid grid-rows-2 gap-2">
@@ -438,7 +382,7 @@ export function TicketMachineStage({
                     <button
                       key={st}
                       type="button"
-                      onClick={isShengxing ? handleSelectStation : handleLockedClick}
+                      onClick={isShengxing ? () => advanceStep(4) : handleLockedClick}
                       aria-disabled={!isShengxing || currentStep !== 4}
                       className={`w-full h-full min-h-[44px] rounded-xs text-xs font-serif transition-all flex flex-col items-center justify-center ${
                         isShengxing && currentStep === 4
@@ -461,7 +405,7 @@ export function TicketMachineStage({
             </div>
           </section>
 
-          {/* 6. BOTTOM ROW: Ticket & Change Dispenser Recess */}
+          {/* 6. 出票口 */}
           <section
             aria-label="6 車票及找零出口"
             className="bg-[#071F42] border-2 border-[#051733] rounded-md p-2 text-[#FCFAF2] shrink-0"
@@ -470,15 +414,12 @@ export function TicketMachineStage({
               <span>6 車票及找零出口</span>
               <span className="font-mono text-[#FCFAF2]/50">TICKETS & CHANGE</span>
             </div>
-
-            <div className="h-8 bg-[#0C0C0C] rounded-xs border border-[#1A1A1A] shadow-[inset_0_4px_10px_rgba(0,0,0,0.95)] flex items-center justify-center">
-              <span className="text-[9px] font-mono text-[#FCFAF2]/30 tracking-widest" />
-            </div>
+            <div className="h-8 bg-[#0C0C0C] rounded-xs border border-[#1A1A1A] shadow-[inset_0_4px_10px_rgba(0,0,0,0.95)]" />
           </section>
         </div>
       </div>
 
-      {/* 站務呼叫提示框 */}
+      {/* 站務員提示彈窗 */}
       {isHelpOpen && (
         <div
           role="dialog"

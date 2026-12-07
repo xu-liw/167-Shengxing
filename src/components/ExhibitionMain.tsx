@@ -1,4 +1,3 @@
-import { MountainLineWeather } from './MountainLineWeather';
 import { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
@@ -16,6 +15,7 @@ import {
   NAV_ITEMS,
 } from '../data/exhibitionData';
 import { InteractiveMap } from './InteractiveMap';
+import { MountainLineWeather } from './MountainLineWeather';
 import { ResilientImage } from './ResilientImage';
 
 interface ExhibitionMainProps {
@@ -38,7 +38,6 @@ export function ExhibitionMain({
   onOpenMapModal,
   onCloseMapModal,
 }: ExhibitionMainProps) {
-  const [, setSelectedStopId] = useState<string>('shengxing');
   const [expandedPlateId, setExpandedPlateId] = useState<string>(
     ARCHIVE_PLATES[0]?.id ?? ''
   );
@@ -86,20 +85,18 @@ export function ExhibitionMain({
         activeTab === 'explore' ? 'h-[100dvh] overflow-hidden' : 'min-h-screen'
       }`}
     >
-      {/* Main Content Area */}
       <main
         className={`flex-1 ${
           activeTab === 'explore' ? 'h-[calc(100dvh-64px)] overflow-hidden' : ''
         }`}
       >
-        {/* ================= TAB 1: 探索舊山線 ================= */}
+        {/* 01. 探索舊山線 */}
         {activeTab === 'explore' && (
           <div
             key="tab-explore"
             className="w-full h-full overflow-hidden animate-page-enter"
           >
             <InteractiveMap
-              onSelectStation={(stationId) => setSelectedStopId(stationId)}
               hasTicket={hasTicket}
               onOpenTicketMachine={onOpenTicketMachine}
               activeModalId={activeMapModalId}
@@ -109,7 +106,7 @@ export function ExhibitionMain({
           </div>
         )}
 
-        {/* ================= TAB 2: 沿線圖鑑 ================= */}
+        {/* 02. 沿線圖鑑 */}
         {activeTab === 'archive' && (
           <div
             key="tab-archive"
@@ -124,7 +121,6 @@ export function ExhibitionMain({
                 點擊任一項目即可向下展開大圖、小故事與散步提示。
               </p>
 
-              {/* 全文關鍵字搜尋欄 */}
               <div className="mt-6 flex flex-col sm:flex-row sm:items-center gap-3">
                 <div className="relative flex-1 max-w-xl">
                   <Search
@@ -160,7 +156,6 @@ export function ExhibitionMain({
               </div>
             </header>
 
-            {/* Accordion List */}
             <div className="mt-6 border-t border-[#0C0C0C]/15">
               {filteredPlates.length === 0 ? (
                 <div className="py-16 text-center border-b border-[#0C0C0C]/15">
@@ -325,10 +320,19 @@ export function ExhibitionMain({
                 })
               )}
             </div>
+
+            <footer className="mt-10 pt-6 border-t border-[#0C0C0C]/15 text-xs sm:text-sm leading-[1.9] text-[#0C0C0C]/65">
+              <p className="font-semibold tracking-[0.16em] text-[#0C0C0C]/85">
+                視覺與圖像說明
+              </p>
+              <p className="mt-1.5">
+                本展視覺結合「團隊實地踏查攝影」、「原創手繪插畫」與「公開授權影像」：以實地攝影紀錄勝興核心現場，透過手繪插畫建立統一的視覺語彙，並針對此次未能親訪拍攝的沿線站點，選用標明出處的公開影像補齊舊山線全線脈絡。
+              </p>
+            </footer>
           </div>
         )}
 
-        {/* ================= TAB 3: 關於本展 ================= */}
+        {/* 03. 關於本展 */}
         {activeTab === 'about' && (
           <div key="tab-about" className="animate-page-enter max-w-[1240px] mx-auto px-5 sm:px-8 py-12 lg:py-16">
             <header className="pb-8 border-b border-[#0C0C0C]/15">
@@ -346,7 +350,7 @@ export function ExhibitionMain({
             <div className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-12">
               <div className="lg:col-span-7 space-y-6 text-base leading-[1.9] text-[#0C0C0C]/85 max-w-2xl">
                 <p>
-                  1998年9月23日晚間21:10，隨著山線雙軌新線完工通車，臺鐵莒光號167次南下列車成為最後一班停靠勝興車站的定期列車。自1908年縱貫線全線貫通以來，舊山線穿越苗栗與台中交界的崇山峻嶺，承載了九十年間無數旅人、林業物產與地方聚落的悲歡離合。
+                  1998年9月23日晚間21:10，隨著山線雙軌新線完工通車，臺鐵167次南下平快車成為最後一班停靠勝興車站的定期列車。自1908年縱貫線全線貫通以來，舊山線自三義攀升、穿越苗栗與台中交界的崇山峻嶺直至豐原，承載了九十年間無數旅人、林業物產與地方聚落的悲歡離合。
                 </p>
 
                 <blockquote className="my-8 py-6 border-t border-b border-[#0C0C0C]/20 text-xl sm:text-2xl leading-[1.65] tracking-[0.1em] text-[#0C0C0C]">
@@ -354,7 +358,7 @@ export function ExhibitionMain({
                 </blockquote>
 
                 <p>
-                  《山線未眠 167》以線上互動策展為載體，試圖將歷史資料轉化為具身化的時間旅程：觀展者從漆黑夜色中的序幕啟程，走進記憶裡的台鐵舊式自動售票機，親手點選那張通往1998年秋夜的「台北 → 勝興」南下莒光號車票。隨著車票緩緩吐出，正式踏入舊山線的沿線地景與文化檔案。
+                  《山線未眠 167》以線上互動策展為載體，將歷史檔案轉化為具身化的時間旅程：觀展者從漆黑夜色中的序幕啟程，走進記憶裡的台鐵舊式自動售票機，親手點選那張通往1998年秋夜的「臺北 → 勝興」車票。隨著車票緩緩吐出，邀請未曾親歷那個夜晚的我們，重新踏入舊山線的沿線地景與文化檔案，看見交通動脈退役後，依然在山城裡清醒著的百年記憶。
                 </p>
               </div>
 
@@ -401,7 +405,7 @@ export function ExhibitionMain({
           </div>
         )}
 
-        {/* ================= TAB 4: 山線連結 ================= */}
+        {/* 04. 山線連結 */}
         {activeTab === 'links' && (
           <div key="tab-links" className="animate-page-enter max-w-[1040px] mx-auto px-5 sm:px-8 py-12 lg:py-16">
             <header className="pb-8 border-b border-[#0C0C0C]/15 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
@@ -474,7 +478,6 @@ export function ExhibitionMain({
         )}
       </main>
 
-      {/* ================= EXHIBITION FOOTER ================= */}
       {activeTab !== 'explore' && (
         <footer className="bg-[#0C0C0C] text-[#FCFAF2] border-t border-[#FCFAF2]/10 mt-16">
           <div className="max-w-[1240px] mx-auto px-5 sm:px-8 py-12">

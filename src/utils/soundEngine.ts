@@ -1,8 +1,4 @@
-// Exhibition Sound Engine for 《山線未眠 167》
-// Supports real MP3 assets placed in /public/audio/ with automatic Web Audio API synthesized fallback.
-// Respects Vite base URL (for GitHub Pages `/167-Shengxing/`) and iOS Safari audio session / silent-switch rules.
-// Automatically suspends all audio contexts, loops, and timers when the page leaves the foreground.
-
+// 《山線未眠 167》音效引擎（支援 /public/audio/ MP3 與 Web Audio 合成備援）
 import { PUBLIC_ASSETS, resolvePublicAsset } from './assetResolver';
 
 type FileStatus = 'unknown' | 'available' | 'missing';
@@ -21,15 +17,11 @@ function isPageInBackground(): boolean {
   return document.hidden || document.visibilityState === 'hidden';
 }
 
-/**
- * Generates a valid, tiny silent 16-bit PCM WAV data URI (0.15s @ 22050Hz mono).
- * Playing this via an HTMLAudioElement on iOS Safari switches the hardware audio session
- * from "ambient" (muted by the physical Silent Switch) to "playback" (audible like media/video).
- */
+// 產生極短靜音 WAV 以解除 iOS Safari 實體靜音鍵限制
 function createSilentWavDataUri(): string {
   const sampleRate = 22050;
   const numSamples = Math.floor(sampleRate * 0.15);
-  const dataSize = numSamples * 2; // 16-bit mono PCM
+  const dataSize = numSamples * 2;
   const buffer = new ArrayBuffer(44 + dataSize);
   const view = new DataView(buffer);
 
@@ -43,13 +35,13 @@ function createSilentWavDataUri(): string {
   view.setUint32(4, 36 + dataSize, true);
   writeStr(8, 'WAVE');
   writeStr(12, 'fmt ');
-  view.setUint32(16, 16, true); // PCM chunk size
-  view.setUint16(20, 1, true); // AudioFormat = 1 (PCM)
-  view.setUint16(22, 1, true); // NumChannels = 1
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
   view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate * 2, true); // ByteRate
-  view.setUint16(32, 2, true); // BlockAlign
-  view.setUint16(34, 16, true); // BitsPerSample
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
   writeStr(36, 'data');
   view.setUint32(40, dataSize, true);
 
@@ -71,16 +63,13 @@ class ExhibitionSoundEngine {
   private isIOS = false;
   private isSuspendedInBackground = false;
 
-  // Silent HTML5 <audio> channel keeper for iOS Safari (bypasses hardware silent switch for Web Audio)
   private iosUnmuteAudio: HTMLAudioElement | null = null;
   private silentWavUri: string | null = null;
 
-  // Real MP3 BGM state
   private bgmAudio: HTMLAudioElement | null = null;
   private bgmMode: 'idle' | 'mp3' | 'synth' = 'idle';
   private bgmWanted = false;
 
-  // Availability & decoded Web Audio buffer caches for /public/audio/*.mp3
   private fileStatus = new Map<string, FileStatus>();
   private sfxBuffers = new Map<string, AudioBuffer>();
   private sfxLoading = new Set<string>();
@@ -107,21 +96,20 @@ class ExhibitionSoundEngine {
       try {
         nav.audioSession.type = type;
       } catch {
-        // Ignore if browser does not allow changing audioSession type
+        // Ignore
       }
     }
   }
 
   private ensureIOSPlaybackChannel(): void {
-    if (!this.isIOS || this.isMuted || typeof window === 'undefined') return;
-    if (isPageInBackground()) return;
+    if (!this.isIOS || this.isMuted || typeof window === 'undefined' || isPageInBackground()) {
+      return;
+    }
 
     this.configureAudioSession('playback');
 
     if (!this.iosUnmuteAudio) {
-      if (!this.silentWavUri) {
-        this.silentWavUri = createSilentWavDataUri();
-      }
+      if (!this.silentWavUri) this.silentWavUri = createSilentWavDataUri();
       const audio = new Audio(this.silentWavUri);
       audio.loop = true;
       audio.preload = 'auto';
@@ -190,10 +178,6 @@ class ExhibitionSoundEngine {
     }
   }
 
-  /**
-   * Immediately halts all Web Audio processing, timers, and HTMLAudio streams
-   * so iOS Safari does not keep the tab alive or heat up the device in the background.
-   */
   public suspendForBackground(): void {
     this.isSuspendedInBackground = true;
     this.stopSynthPulseTimer();
@@ -212,13 +196,9 @@ class ExhibitionSoundEngine {
     }
   }
 
-  /**
-   * Restores audio playback only when the page returns to the active foreground and is not muted.
-   */
   public resumeFromForeground(): void {
     if (isPageInBackground()) return;
     this.isSuspendedInBackground = false;
-
     if (this.isMuted) return;
 
     this.ensureIOSPlaybackChannel();
@@ -231,16 +211,14 @@ class ExhibitionSoundEngine {
       this.startSynthPulseTimer();
     }
 
-    if (this.bgmWanted && this.bgmMode === 'mp3' && this.bgmAudio && this.bgmAudio.paused) {
+    if (this.bgmWanted && this.bgmMode === 'mp3' && this.bgmAudio?.paused) {
       this.bgmAudio.play().catch(() => {});
     }
   }
 
   private setupGlobalGestureUnlock(): void {
     const handler = () => {
-      if (!isPageInBackground()) {
-        this.unlock();
-      }
+      if (!isPageInBackground()) this.unlock();
     };
     this.boundUnlockHandler = handler;
 
@@ -259,15 +237,9 @@ class ExhibitionSoundEngine {
         this.resumeFromForeground();
       }
     };
-
-    const onPageHide = () => {
-      this.suspendForBackground();
-    };
-
+    const onPageHide = () => this.suspendForBackground();
     const onPageShow = () => {
-      if (!isPageInBackground()) {
-        this.resumeFromForeground();
-      }
+      if (!isPageInBackground()) this.resumeFromForeground();
     };
 
     this.boundVisibilityHandler = onVisibility;
@@ -280,15 +252,11 @@ class ExhibitionSoundEngine {
     window.addEventListener('pageshow', onPageShow);
   }
 
-  /**
-   * Pre-check which MP3 files exist under `${BASE_URL}audio/` on startup.
-   */
   private probeAllAudioFiles(): void {
     if (this.probeStarted || typeof fetch === 'undefined') return;
     this.probeStarted = true;
 
-    const allFiles = Object.values(PUBLIC_ASSETS.audio);
-    for (const filename of allFiles) {
+    for (const filename of Object.values(PUBLIC_ASSETS.audio)) {
       const url = resolvePublicAsset(`audio/${filename}`);
       fetch(url, { method: 'HEAD' })
         .then((res) => {
@@ -342,8 +310,7 @@ class ExhibitionSoundEngine {
     if (!this.ctx || this.sfxBuffers.has(filename) || this.sfxLoading.has(filename)) return;
     this.sfxLoading.add(filename);
 
-    const url = resolvePublicAsset(`audio/${filename}`);
-    fetch(url)
+    fetch(resolvePublicAsset(`audio/${filename}`))
       .then((res) => {
         const contentType = (res.headers.get('content-type') || '').toLowerCase();
         if (!res.ok || contentType.includes('text/html')) {
@@ -370,10 +337,6 @@ class ExhibitionSoundEngine {
       });
   }
 
-  /**
-   * Must be called synchronously inside a user gesture (touchend/click/keydown)
-   * to unlock AudioContext and iOS Safari's playback audio session.
-   */
   public unlock(): void {
     if (this.isMuted || isPageInBackground() || typeof window === 'undefined') return;
     this.isSuspendedInBackground = false;
@@ -391,7 +354,7 @@ class ExhibitionSoundEngine {
           source.connect(ctx.destination);
           source.start(0);
         } catch {
-          // Ignore if context cannot start yet
+          // Ignore
         }
         ctx.resume().catch(() => {});
       }
@@ -476,7 +439,6 @@ class ExhibitionSoundEngine {
     this.configureAudioSession('playback');
     this.ensureIOSPlaybackChannel();
     const ctx = this.ensureContext();
-
     const status = this.fileStatus.get(filename) ?? 'unknown';
 
     if (status === 'missing') {
@@ -504,9 +466,7 @@ class ExhibitionSoundEngine {
 
     let didFallback = false;
     const triggerFallback = (markMissing: boolean) => {
-      if (markMissing) {
-        this.fileStatus.set(filename, 'missing');
-      }
+      if (markMissing) this.fileStatus.set(filename, 'missing');
       if (!didFallback) {
         didFallback = true;
         this.runWithRunningContext(fallbackFn);
@@ -521,27 +481,15 @@ class ExhibitionSoundEngine {
       audio.setAttribute('webkit-playsinline', 'true');
       (audio as HTMLAudioElement & { playsInline?: boolean }).playsInline = true;
 
-      audio.addEventListener(
-        'error',
-        () => {
-          triggerFallback(true);
-        },
-        { once: true }
-      );
+      audio.addEventListener('error', () => triggerFallback(true), { once: true });
 
       const playPromise = audio.play();
       if (playPromise) {
         playPromise
-          .then(() => {
-            this.fileStatus.set(filename, 'available');
-          })
+          .then(() => this.fileStatus.set(filename, 'available'))
           .catch((err: unknown) => {
             const name = (err as { name?: string })?.name;
-            if (name === 'NotAllowedError') {
-              triggerFallback(false);
-            } else {
-              triggerFallback(true);
-            }
+            triggerFallback(name !== 'NotAllowedError');
           });
       }
     } catch {
@@ -604,9 +552,7 @@ class ExhibitionSoundEngine {
     const bgmFile = PUBLIC_ASSETS.audio.bgmOldMountainLine;
 
     if (this.bgmMode === 'mp3' && this.bgmAudio) {
-      if (this.bgmAudio.paused) {
-        this.bgmAudio.play().catch(() => {});
-      }
+      if (this.bgmAudio.paused) this.bgmAudio.play().catch(() => {});
       return;
     }
 
@@ -662,10 +608,7 @@ class ExhibitionSoundEngine {
 
   public setMuted(muted: boolean): void {
     this.isMuted = muted;
-
-    if (muted) {
-      this.pauseIOSPlaybackChannel();
-    }
+    if (muted) this.pauseIOSPlaybackChannel();
 
     if (this.bgmAudio) {
       this.bgmAudio.muted = muted;
@@ -678,9 +621,7 @@ class ExhibitionSoundEngine {
 
     if (!muted && !isPageInBackground()) {
       this.unlock();
-      if (this.bgmMode === 'idle') {
-        this.startAmbient();
-      }
+      if (this.bgmMode === 'idle') this.startAmbient();
     }
 
     if (this.ctx && this.masterGain) {
@@ -690,15 +631,10 @@ class ExhibitionSoundEngine {
     }
   }
 
-  public getMuted(): boolean {
-    return this.isMuted;
-  }
-
-  // ① 售票機按鍵「喀噠」機械聲（sfx_btn_click.mp3）
+  // ① 按鍵點擊聲
   public playSelectClick(): void {
     this.playMp3OrFallback(PUBLIC_ASSETS.audio.sfxBtnClick, 0.7, (ctx, masterGain) => {
       const now = ctx.currentTime;
-
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sine';
@@ -716,11 +652,10 @@ class ExhibitionSoundEngine {
     });
   }
 
-  // ② 售票機按鈕「卡住／無效」提示音（sfx_btn_locked.mp3）
+  // ② 鎖定按鈕提示音
   public playRejectBuzz(): void {
     this.playMp3OrFallback(PUBLIC_ASSETS.audio.sfxBtnLocked, 0.7, (ctx, masterGain) => {
       const now = ctx.currentTime;
-
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sawtooth';
@@ -743,11 +678,10 @@ class ExhibitionSoundEngine {
     });
   }
 
-  // ⑥ 售票機吐票出票聲（sfx_ticket_dispense.mp3）
+  // ⑥ 售票機吐票聲
   public playTicketDispense(): void {
     this.playMp3OrFallback(PUBLIC_ASSETS.audio.sfxTicketDispense, 0.75, (ctx, masterGain) => {
       const now = ctx.currentTime;
-
       [0, 0.12, 0.24, 0.38, 0.56].forEach((offset, idx) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
@@ -767,13 +701,11 @@ class ExhibitionSoundEngine {
     });
   }
 
-  // ⑤ 莒光號火車鳴笛聲（sfx_train_whistle.mp3）
+  // ⑤ 莒光號鳴笛聲
   public playTrainWhistle(): void {
     this.playMp3OrFallback(PUBLIC_ASSETS.audio.sfxTrainWhistle, 0.75, (ctx, masterGain) => {
       const now = ctx.currentTime;
-
-      const frequencies = [587.33, 739.99];
-      frequencies.forEach((freq, i) => {
+      [587.33, 739.99].forEach((freq, i) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = 'triangle';
@@ -794,7 +726,7 @@ class ExhibitionSoundEngine {
     });
   }
 
-  // ③ 軋日機「喀嚓！」壓印金屬聲（sfx_dater_stamp.mp3）
+  // ③ 軋日機壓印聲
   public playMechanicalStamp(): void {
     this.playMp3OrFallback(PUBLIC_ASSETS.audio.sfxDaterStamp, 0.8, (ctx, masterGain) => {
       const now = ctx.currentTime;
@@ -831,11 +763,10 @@ class ExhibitionSoundEngine {
     });
   }
 
-  // ④ 閉塞器「叮噹！」金屬鈴聲（sfx_block_bell.mp3）
+  // ④ 閉塞器電鈴聲
   public playBlockBell(): void {
     this.playMp3OrFallback(PUBLIC_ASSETS.audio.sfxBlockBell, 0.75, (ctx, masterGain) => {
       const now = ctx.currentTime;
-
       [0, 0.18].forEach((offset) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();

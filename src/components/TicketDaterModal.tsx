@@ -25,6 +25,11 @@ interface TicketDaterModalProps {
 const CUSTOM_VERTICAL_TICKET_ASSET = '/images/ticket.png';
 const DATER_MACHINE_IMAGE_ASSET = '/images/dater-machine.png';
 
+const TICKET_WIDTH_PX = 104;
+const VISIBLE_TICKET_HEIGHT_PX = 135;
+const SLOT_TOP_PERCENT = 80;
+const STAMP_Y_POSITION = 700;
+
 export function TicketDaterModal({
   isOpen,
   onClose,
@@ -35,9 +40,7 @@ export function TicketDaterModal({
   const [forceClosed, setForceClosed] = useState(false);
 
   useEffect(() => {
-    if (isOpen) {
-      setForceClosed(false);
-    }
+    if (isOpen) setForceClosed(false);
   }, [isOpen]);
 
   const handleClose = () => {
@@ -60,26 +63,24 @@ export function TicketDaterModal({
   const [selectedDateType, setSelectedDateType] = useState<'historical' | 'today'>('historical');
   const [isStamped, setIsStamped] = useState(false);
   const [stampFeedback, setStampFeedback] = useState<string | null>(null);
-
-  // 由左至右滑動壓印狀態（0 ~ 1）
   const [slideProgress, setSlideProgress] = useState(0);
   const [isDraggingSlide, setIsDraggingSlide] = useState(false);
-  const [trackTravelPx, setTrackTravelPx] = useState(0);
+  const [maxTravelPx, setMaxTravelPx] = useState(280);
 
-  const trackRef = useRef<HTMLDivElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
     if (!isOpen || forceClosed) return;
-    const measureTrack = () => {
-      const el = trackRef.current;
-      if (!el) return;
-      // 軌道內扣掉左右各 4px 邊距與滑塊寬度 48px
-      setTrackTravelPx(Math.max(0, el.clientWidth - 8 - 48));
+    const measureStage = () => {
+      const stageEl = stageRef.current;
+      if (!stageEl) return;
+      setMaxTravelPx(Math.max(80, stageEl.clientWidth - TICKET_WIDTH_PX - 24));
     };
-    measureTrack();
-    window.addEventListener('resize', measureTrack);
-    return () => window.removeEventListener('resize', measureTrack);
+
+    measureStage();
+    window.addEventListener('resize', measureStage);
+    return () => window.removeEventListener('resize', measureStage);
   }, [isOpen, forceClosed]);
 
   useEffect(() => {
@@ -126,9 +127,8 @@ export function TicketDaterModal({
   })();
 
   const activeDateString = selectedDateType === 'historical' ? '87.09.23' : todayRocDate;
-  const activeDateDisplay = selectedDateType === 'historical' ? '87.09.23' : todayRocDate;
 
-  // 渲染車票預覽（ticket.png 圖面與日期鋼印）
+  // 背景合成可下載紀念車票 PNG
   useEffect(() => {
     if (!isOpen || forceClosed) return;
 
@@ -151,11 +151,14 @@ export function TicketDaterModal({
       );
       const drawW = loadedTicketArtwork.width * scale;
       const drawH = loadedTicketArtwork.height * scale;
-      const offsetX = (width - drawW) / 2;
-      const offsetY = (height - drawH) / 2;
-      ctx.drawImage(loadedTicketArtwork, offsetX, offsetY, drawW, drawH);
+      ctx.drawImage(
+        loadedTicketArtwork,
+        (width - drawW) / 2,
+        (height - drawH) / 2,
+        drawW,
+        drawH
+      );
     } else {
-      // 車票圖面（ticket.png）尚未放入前的簡潔預留版面
       ctx.fillStyle = '#F8F5EC';
       ctx.fillRect(0, 0, width, height);
 
@@ -178,11 +181,9 @@ export function TicketDaterModal({
       ctx.fillText('放入 /public/images/ticket.png 後自動套用', width / 2, 266);
     }
 
-    // 鋼印日期（完成滑動壓印後直接呈現，壓印前不顯示虛線框）
-    const showStamp = isStamped || slideProgress >= 0.85;
-    if (showStamp) {
+    if (isStamped || slideProgress >= 0.88) {
       ctx.save();
-      ctx.translate(width / 2, 700);
+      ctx.translate(width / 2, STAMP_Y_POSITION);
       ctx.rotate(-0.015);
       ctx.fillStyle = '#231834';
       ctx.font = '700 50px "Cactus Classical Serif", "Noto Serif TC", serif';
@@ -200,59 +201,52 @@ export function TicketDaterModal({
     setSlideProgress(1);
     setIsDraggingSlide(false);
     setIsStamped(true);
-    setStampFeedback(`已完成「${activeDateString}」壓印，可於下方下載紀念車票。`);
+    setStampFeedback(`已完成「${activeDateString}」鋼印壓印，可於下方下載紀念車票。`);
     soundEngine.playMechanicalStamp();
   }, [activeDateString]);
 
-  const updateProgressFromClientX = useCallback((clientX: number) => {
-    const track = trackRef.current;
-    if (!track) return 0;
-    const rect = track.getBoundingClientRect();
-    const knobWidth = 48;
-    const usableWidth = Math.max(1, rect.width - 8 - knobWidth);
-    const offset = Math.max(0, Math.min(usableWidth, clientX - rect.left - 4 - knobWidth / 2));
-    const ratio = offset / usableWidth;
-    setSlideProgress(ratio);
-    return ratio;
-  }, []);
+  const dragStartClientXRef = useRef(0);
+  const dragStartProgressRef = useRef(0);
 
-  const handleSlidePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+  const handleTicketPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!hasTicket) {
       soundEngine.playRejectBuzz();
       return;
     }
+    if (isStamped) return;
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
     setIsDraggingSlide(true);
     setStampFeedback(null);
+    dragStartClientXRef.current = e.clientX;
+    dragStartProgressRef.current = slideProgress;
     soundEngine.playSelectClick();
-
-    const ratio = updateProgressFromClientX(e.clientX);
-    if (ratio >= 0.92) {
-      completeStamp();
-    }
   };
 
-  const handleSlidePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isDraggingSlide || !hasTicket) return;
-    const ratio = updateProgressFromClientX(e.clientX);
-    if (ratio >= 0.92) {
-      completeStamp();
-    }
+  const handleTicketPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isDraggingSlide || !hasTicket || isStamped) return;
+    const deltaX = e.clientX - dragStartClientXRef.current;
+    const nextProgress = Math.max(
+      0,
+      Math.min(1, dragStartProgressRef.current + deltaX / maxTravelPx)
+    );
+    setSlideProgress(nextProgress);
+
+    if (nextProgress >= 0.92) completeStamp();
   };
 
-  const handleSlidePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+  const handleTicketPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!isDraggingSlide) return;
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
     setIsDraggingSlide(false);
-    const ratio = updateProgressFromClientX(e.clientX);
-    if (ratio >= 0.85) {
+
+    if (slideProgress >= 0.88) {
       completeStamp();
     } else {
       setSlideProgress(0);
-      setStampFeedback('請從左側一路滑動到右側完成壓印。');
+      setStampFeedback('請按住車票從軋日機左側一路滑動到右側完成壓印。');
     }
   };
 
@@ -276,6 +270,12 @@ export function TicketDaterModal({
   if (!isOpen || forceClosed || typeof document === 'undefined') return null;
 
   const displayRatio = isStamped ? 1 : slideProgress;
+  const translateXPx = displayRatio * maxTravelPx;
+  const fullTicketHeightPx = Math.round((TICKET_WIDTH_PX * 800) / 480);
+  const isInsertedInMachine = isDraggingSlide && !isStamped;
+  const currentTicketHeightPx = isInsertedInMachine
+    ? VISIBLE_TICKET_HEIGHT_PX
+    : fullTicketHeightPx;
 
   return createPortal(
     <div
@@ -289,11 +289,9 @@ export function TicketDaterModal({
         className="theme-adaptive relative flex flex-col bg-[#FCFAF2] text-[#0C0C0C] w-full max-w-3xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[90dvh] overflow-hidden border-3 border-[#0B346E] shadow-2xl font-serif"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* 頂部莒光橘與暖杏票務雙色線 */}
         <div className="h-2.5 bg-[#F05E1C] shrink-0" />
         <div className="h-1 bg-[#FFBA84] shrink-0" />
 
-        {/* 標題列 */}
         <div className="shrink-0 flex items-start justify-between gap-3 px-5 sm:px-8 pt-4 pb-3 border-b border-[#0C0C0C]/15 bg-[#FCFAF2]">
           <div className="min-w-0">
             <p className="text-xs tracking-[0.16em] text-[#0B346E]">
@@ -317,14 +315,11 @@ export function TicketDaterModal({
           </button>
         </div>
 
-        {/* 主內容區 */}
-        <div className="flex-1 overflow-y-auto overscroll-contain px-5 sm:px-8 py-5 sm:py-6 space-y-6">
-          {/* 精簡說明 */}
-          <p className="text-sm leading-[1.85] text-[#0C0C0C]/80">
-            選擇壓印日期 → 由左至右滑動壓印軌跡 → 乘車日期將壓印於車票上！
+        <div className="flex-1 overflow-y-auto overscroll-contain px-5 sm:px-8 py-5 sm:py-6 space-y-5">
+          <p className="text-sm leading-[1.85] text-[#0C0C0C]/80 whitespace-pre-line">
+            {'早期在沒有電腦售票的年代，是用來在「名片式硬票」上壓印乘車日期的鑄鐵機器。軋日機使用方式可於下方體驗。'}
           </p>
 
-          {/* 尚未購票提示 */}
           {!hasTicket && (
             <div className="p-3.5 bg-[#FFBA84]/15 border-l-3 border-[#F05E1C] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs leading-[1.75] text-[#0C0C0C]/85">
               <p>
@@ -347,11 +342,11 @@ export function TicketDaterModal({
             </div>
           )}
 
-          {/* 日期選擇列 */}
+          {/* 日期選擇 */}
           <div className="p-3.5 bg-[#0B346E]/5 border border-[#0B346E]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <span className="text-xs font-semibold tracking-[0.14em] text-[#0B346E] flex items-center gap-1.5">
               <Calendar className="w-4 h-4 text-[#F05E1C]" aria-hidden="true" />
-              <span>壓印日期：{activeDateDisplay}</span>
+              <span>壓印日期：{activeDateString}</span>
             </span>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -392,96 +387,148 @@ export function TicketDaterModal({
             </div>
           </div>
 
-          {/* 中央：4:3 軋日機大圖 + 由左至右滑動壓印軌跡 */}
-          <div className="p-4 sm:p-6 border border-[#0C0C0C]/15 bg-[#0C0C0C]/5 space-y-4">
-            <div className="mx-auto w-full max-w-[420px] aspect-[4/3] overflow-hidden border border-[#0C0C0C]/20 bg-[#181512]">
+          {/* 軋日互動工作台 */}
+          <div className="p-4 sm:p-5 border border-[#0C0C0C]/15 bg-[#0C0C0C]/5 space-y-3">
+            <div className="flex items-center justify-between text-xs tracking-[0.08em]">
+              <span className="text-[#0C0C0C]/80 flex items-center gap-1.5">
+                <MoveRight className="w-4 h-4 text-[#F05E1C]" aria-hidden="true" />
+                <span>
+                  {isStamped
+                    ? `已完成壓印（${activeDateString}）`
+                    : hasTicket
+                      ? '按住車票從左側滑動至右側完成壓印'
+                      : '需先購票才能滑動壓印'}
+                </span>
+              </span>
+
+              {isStamped && (
+                <button
+                  type="button"
+                  onClick={handleResetStamp}
+                  className="inline-flex items-center gap-1 text-xs text-[#F05E1C] hover:underline cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>重新壓印</span>
+                </button>
+              )}
+            </div>
+
+            <div
+              ref={stageRef}
+              className="relative mx-auto w-full max-w-[460px] aspect-[4/3] overflow-hidden border border-[#0C0C0C]/20 select-none"
+              style={{ perspective: '900px' }}
+            >
               <ResilientImage
                 src={DATER_MACHINE_IMAGE_ASSET}
                 alt="台鐵車票軋日機"
-                className="w-full h-full object-contain"
+                className="w-full h-full object-contain pointer-events-none"
                 fallbackTitle="台鐵車票軋日機"
                 fallbackSubtitle="請放入 /public/images/dater-machine.png"
               />
-            </div>
 
-            {/* 由左至右滑動壓印軌跡 */}
-            <div className="mx-auto w-full max-w-[420px] space-y-2">
-              <div className="flex items-center justify-between text-xs tracking-[0.08em]">
-                <span className="text-[#0C0C0C]/75 flex items-center gap-1.5">
-                  <MoveRight className="w-4 h-4 text-[#F05E1C]" aria-hidden="true" />
-                  <span>
-                    {isStamped
-                      ? '壓印完成'
-                      : hasTicket
-                        ? '由左至右滑動完成壓印'
-                        : '需先購票才能滑動壓印'}
-                  </span>
-                </span>
-
-                {isStamped && (
-                  <button
-                    type="button"
-                    onClick={handleResetStamp}
-                    className="inline-flex items-center gap-1 text-xs text-[#F05E1C] hover:underline cursor-pointer"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>重新壓印</span>
-                  </button>
-                )}
-              </div>
-
+              {/* 可拖曳直式車票 */}
               <div
-                ref={trackRef}
                 role="slider"
                 tabIndex={hasTicket ? 0 : -1}
-                aria-label="由左至右滑動壓印日期"
+                aria-label="按住車票從左側滑動到右側完成壓印"
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={Math.round(displayRatio * 100)}
                 aria-disabled={!hasTicket}
-                onPointerDown={handleSlidePointerDown}
-                onPointerMove={handleSlidePointerMove}
-                onPointerUp={handleSlidePointerUp}
-                onPointerCancel={handleSlidePointerUp}
-                className={`relative h-12 w-full border border-[#0C0C0C]/25 bg-[#FCFAF2] select-none touch-none overflow-hidden ${
-                  hasTicket ? 'cursor-grab active:cursor-grabbing' : 'opacity-50 cursor-not-allowed'
+                onPointerDown={handleTicketPointerDown}
+                onPointerMove={handleTicketPointerMove}
+                onPointerUp={handleTicketPointerUp}
+                onPointerCancel={handleTicketPointerUp}
+                className={`absolute left-3 z-10 touch-none select-none transition-[height,transform] duration-200 ease-out ${
+                  isDraggingSlide ? '!transition-[height] duration-150' : ''
+                } ${
+                  !hasTicket
+                    ? 'opacity-50 cursor-not-allowed'
+                    : isStamped
+                      ? 'cursor-default'
+                      : 'cursor-grab active:cursor-grabbing'
                 }`}
+                style={{
+                  top: `${SLOT_TOP_PERCENT}%`,
+                  width: `${TICKET_WIDTH_PX}px`,
+                  height: `${currentTicketHeightPx}px`,
+                  transform: `translate3d(${translateXPx}px, -50%, 0) rotateX(22deg) ${
+                    isDraggingSlide ? 'translateY(-4px) scale(1.03)' : ''
+                  }`,
+                  transformStyle: 'preserve-3d',
+                }}
               >
-                {/* 滑動進度底色 */}
                 <div
-                  className="pointer-events-none absolute inset-y-0 left-0 bg-[#FFBA84]/35"
-                  style={{ width: `${displayRatio * 100}%` }}
-                />
-
-                {/* 軌跡提示文字 */}
-                <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-xs tracking-[0.14em] text-[#0C0C0C]/55">
-                  <span>
-                    {isStamped
-                      ? `已印上 ${activeDateString}`
-                      : '滑動至最右側 →'}
-                  </span>
-                </div>
-
-                {/* 可拖曳滑塊 */}
-                <div
-                  className={`pointer-events-none absolute top-1 bottom-1 left-1 w-12 flex items-center justify-center border border-[#FFBA84] shadow-sm ${
-                    isStamped
-                      ? 'bg-[#0B346E] text-[#FCFAF2]'
-                      : 'bg-[#F05E1C] text-[#FCFAF2]'
-                  } ${!isDraggingSlide ? 'transition-transform duration-200' : ''}`}
-                  style={{
-                    transform: `translateX(${displayRatio * trackTravelPx}px)`,
-                  }}
+                  className={`relative w-full h-full border-x border-b border-[#26221F]/65 bg-[#F8F5EC] overflow-hidden transition-shadow duration-200 ${
+                    isInsertedInMachine ? 'rounded-b-[2px]' : 'rounded-[2px] border-t'
+                  } ${
+                    isDraggingSlide
+                      ? 'shadow-[0_12px_20px_rgba(12,12,12,0.38),0_2px_0_#C9BEA6]'
+                      : 'shadow-[0_6px_12px_rgba(12,12,12,0.26),0_2px_0_#C9BEA6]'
+                  }`}
                 >
-                  {isStamped ? (
-                    <Check className="w-4 h-4" aria-hidden="true" />
-                  ) : (
-                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                  )}
+                  <div
+                    className="absolute bottom-0 inset-x-0 rotate-180"
+                    style={{ height: `${fullTicketHeightPx}px` }}
+                  >
+                    {customTicketUrl ? (
+                      <img
+                        src={customTicketUrl}
+                        alt="名片式紀念車票"
+                        draggable={false}
+                        className="w-full h-full object-cover pointer-events-none"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex flex-col justify-between bg-[#F8F5EC] text-[#26221F]">
+                        <div>
+                          <div className="h-2 bg-[#F05E1C]" />
+                          <div className="h-1 bg-[#FFBA84]" />
+                          <div className="px-1.5 pt-2 text-center space-y-0.5">
+                            <p className="text-[8px] tracking-[0.12em] text-[#0B346E] font-semibold">
+                              臺灣鐵路局
+                            </p>
+                            <p className="text-[10px] font-bold tracking-[0.08em]">
+                              167次莒光
+                            </p>
+                            <p className="text-[9px] text-[#0C0C0C]/75">
+                              臺北 → 勝興
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="px-1 pb-2.5 text-center border-t border-dashed border-[#0C0C0C]/20 pt-1.5">
+                          <span className="text-[8px] text-[#0C0C0C]/45 tracking-wider">
+                            {isStamped ? '' : '軋日壓印區'}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+
+                    {isStamped && (
+                      <div
+                        className="pointer-events-none absolute inset-x-0 flex justify-center -translate-y-1/2"
+                        style={{ top: `${(STAMP_Y_POSITION / 800) * 100}%` }}
+                      >
+                        <span className="-rotate-[0.8deg] whitespace-nowrap text-[10px] font-bold tracking-[0.04em] text-[#231834] drop-shadow-[0_0_1px_rgba(40,20,60,0.4)]">
+                          - {activeDateString} -
+                        </span>
+                      </div>
+                    )}
+                  </div>
                 </div>
+
+                {!isStamped && hasTicket && (
+                  <div className="pointer-events-none absolute -bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap">
+                    <span className="px-1.5 py-0.5 bg-[#0C0C0C]/80 text-[#FCFAF2] text-[10px] tracking-[0.1em]">
+                      {isDraggingSlide ? '往右滑動 →' : '按住右滑 →'}
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
           </div>
+
+          <canvas ref={canvasRef} className="hidden" aria-hidden="true" />
 
           {stampFeedback && (
             <div className="p-3 bg-[#FFBA84]/20 border border-[#FFBA84] text-xs font-medium text-[#0B346E] flex items-center gap-2 animate-notice-enter">
@@ -490,26 +537,15 @@ export function TicketDaterModal({
             </div>
           )}
 
-          {/* 車票預覽區（保留 ticket.png 位置） */}
-          <div className="flex flex-col items-center">
-            <div className="w-full max-w-[260px] sm:max-w-[280px]">
-              <canvas
-                ref={canvasRef}
-                className="w-full h-auto aspect-[480/800] shadow-[0_12px_32px_rgba(12,12,12,0.22)] border border-[#0C0C0C]/25 bg-[#F8F5EC]"
-              />
-            </div>
-          </div>
-
-          {/* 下載與下一站動線 */}
-          <div className="pt-5 border-t border-[#0C0C0C]/15 flex flex-col gap-4">
+          <div className="pt-4 border-t border-[#0C0C0C]/15 flex flex-col gap-4">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
               <div className="text-xs text-[#0C0C0C]/70 text-center sm:text-left">
                 {isStamped ? (
                   <span className="text-[#0B346E] font-medium">
-                    紀念車票已就緒，可下載儲存。
+                    紀念車票已就緒，可下載完整直式車票。
                   </span>
                 ) : (
-                  <span>完成壓印即可下載紀念車票。</span>
+                  <span>將車票從左側滑動至右側完成壓印後，即可下載紀念車票。</span>
                 )}
               </div>
 
@@ -535,9 +571,7 @@ export function TicketDaterModal({
                   onClick={() => {
                     soundEngine.playSelectClick();
                     setForceClosed(true);
-                    if (onNavigateNext) {
-                      onNavigateNext(nextObject.id);
-                    }
+                    onNavigateNext?.(nextObject.id);
                   }}
                   className="group inline-flex items-center justify-between sm:justify-start gap-2 min-h-[40px] px-4 py-2 border border-[#F05E1C]/45 bg-[#FFBA84]/12 hover:bg-[#F05E1C] text-[#0C0C0C] hover:text-[#FCFAF2] transition-colors cursor-pointer tracking-[0.08em]"
                 >

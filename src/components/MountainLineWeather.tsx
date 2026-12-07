@@ -10,27 +10,18 @@ import {
   Sun,
 } from 'lucide-react';
 
-interface StationNode {
-  id: string;
-  name: string;
-  lat: number;
-  lon: number;
-}
-
 interface StationWeatherData {
   temperature: number;
   weatherCode: number;
 }
 
-const AUTO_REFRESH_INTERVAL_MS = 10 * 60 * 1000; // 每 10 分鐘自動更新一次
-
-const MOUNTAIN_LINE_STATIONS: StationNode[] = [
+const MOUNTAIN_LINE_STATIONS = [
   { id: 'sanyi', name: '三義', lat: 24.4206, lon: 120.7739 },
   { id: 'shengxing', name: '勝興', lat: 24.3879, lon: 120.7819 },
   { id: 'taian', name: '泰安', lat: 24.3245, lon: 120.7586 },
   { id: 'houli', name: '后里', lat: 24.3094, lon: 120.7327 },
   { id: 'fengyuan', name: '豐原', lat: 24.2542, lon: 120.7231 },
-];
+] as const;
 
 function getWeatherMeta(code: number): { label: string; Icon: typeof Sun } {
   if (code === 0) return { label: '晴朗', Icon: Sun };
@@ -53,9 +44,7 @@ export function MountainLineWeather() {
     let isCancelled = false;
 
     const fetchWeather = (isInitial: boolean) => {
-      if (isInitial) {
-        setStatus('loading');
-      }
+      if (isInitial) setStatus('loading');
 
       const lats = MOUNTAIN_LINE_STATIONS.map((s) => s.lat).join(',');
       const lons = MOUNTAIN_LINE_STATIONS.map((s) => s.lon).join(',');
@@ -85,16 +74,12 @@ export function MountainLineWeather() {
           setStatus('ready');
         })
         .catch(() => {
-          if (!isCancelled && isInitial) {
-            setStatus('error');
-          }
+          if (!isCancelled && isInitial) setStatus('error');
         });
     };
 
     fetchWeather(true);
-    const intervalId = window.setInterval(() => {
-      fetchWeather(false);
-    }, AUTO_REFRESH_INTERVAL_MS);
+    const intervalId = window.setInterval(() => fetchWeather(false), 600_000);
 
     return () => {
       isCancelled = true;
@@ -102,9 +87,7 @@ export function MountainLineWeather() {
     };
   }, []);
 
-  if (status === 'error') {
-    return null;
-  }
+  if (status === 'error') return null;
 
   return (
     <section
@@ -129,10 +112,7 @@ export function MountainLineWeather() {
               <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0C0C0C]/45 my-1.5" aria-hidden="true" />
             ) : info && meta ? (
               <>
-                <WeatherIcon
-                  className="w-4 h-4 text-[#FFBA84]"
-                  aria-hidden="true"
-                />
+                <WeatherIcon className="w-4 h-4 text-[#FFBA84]" aria-hidden="true" />
                 <span className="text-[11px] text-[#0C0C0C]/70 leading-none">
                   {meta.label}
                 </span>

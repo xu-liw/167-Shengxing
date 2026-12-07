@@ -19,6 +19,8 @@ import {
 } from './utils/router';
 import { soundEngine } from './utils/soundEngine';
 
+const NOOP = () => {};
+
 function SingleAssetPreloader({
   src,
   fallbackSrc,
@@ -34,32 +36,29 @@ function BackgroundAssetPreloader() {
   const [preloadStoryImages, setPreloadStoryImages] = useState(false);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setPreloadStoryImages(true);
-    }, 1200);
+    const timer = window.setTimeout(() => setPreloadStoryImages(true), 1200);
     return () => window.clearTimeout(timer);
   }, []);
 
   const iconFiles = useMemo(() => {
-    const set = new Set<string>();
-    if (PUBLIC_ASSETS?.images?.uiTrain167) {
-      set.add(PUBLIC_ASSETS.images.uiTrain167);
-    }
+    const set = new Set<string>([PUBLIC_ASSETS.images.uiTrain167]);
     ALL_EXHIBITION_OBJECTS.forEach((obj: MapObject) => {
       if (obj.mapIcon) set.add(obj.mapIcon);
     });
     return Array.from(set);
   }, []);
 
-  const storyAssets = useMemo(() => {
-    return ALL_EXHIBITION_OBJECTS.filter(
-      (obj: MapObject) => Boolean(obj.image || obj.fallbackImage)
-    ).map((obj: MapObject) => ({
-      id: obj.id,
-      src: obj.image,
-      fallbackSrc: obj.fallbackImage,
-    }));
-  }, []);
+  const storyAssets = useMemo(
+    () =>
+      ALL_EXHIBITION_OBJECTS.filter((obj: MapObject) =>
+        Boolean(obj.image || obj.fallbackImage)
+      ).map((obj: MapObject) => ({
+        id: obj.id,
+        src: obj.image,
+        fallbackSrc: obj.fallbackImage,
+      })),
+    []
+  );
 
   return (
     <div aria-hidden="true" className="hidden">
@@ -103,18 +102,14 @@ export default function App() {
   const [shouldNudgeMenu, setShouldNudgeMenu] = useState(false);
   const [hasClickedMenu, setHasClickedMenu] = useState(false);
   const hasClickedMenuRef = useRef(false);
-  const nudgeTimerRef = useRef<number | null>(null);
 
-  // 統一網頁標籤頁名稱，避免分享或加入主畫面時抓到單一分頁名稱
   useEffect(() => {
-    if (isUnderMaintenance) {
-      document.title = '展覽調整中｜《山線未眠 167》1998 勝興・回憶舊山線線上策展';
-      return;
-    }
-    document.title = '山線未眠 167｜1998 勝興・回憶舊山線線上策展';
+    document.title = isUnderMaintenance
+      ? '展覽調整中｜《山線未眠 167》1998 勝興・回憶舊山線線上策展'
+      : '山線未眠 167｜1998 勝興・回憶舊山線線上策展';
   }, [isUnderMaintenance]);
 
-  // Anchor initial history entry & subscribe to browser Back / Forward (popstate)
+  // 瀏覽器上一頁／下一頁同步
   useEffect(() => {
     if (typeof window === 'undefined' || isUnderMaintenance) return;
 
@@ -139,42 +134,26 @@ export default function App() {
     };
 
     window.addEventListener('popstate', handlePopState);
-
     return () => {
       window.removeEventListener('popstate', handlePopState);
       soundEngine.dispose();
     };
   }, [isUnderMaintenance, startingRoute]);
 
-  // After 1 minute from entering the website, show the orange dot on the menu icon
-  // ONLY if the user has never clicked the menu or visited another tab within that first minute
+  // 停留 1 分鐘未開啟選單時顯示橘點提示
   useEffect(() => {
-    if (isUnderMaintenance) return;
-    if (hasClickedMenu) {
-      if (nudgeTimerRef.current !== null) {
-        window.clearTimeout(nudgeTimerRef.current);
-        nudgeTimerRef.current = null;
-      }
+    if (isUnderMaintenance || hasClickedMenu) {
       setShouldNudgeMenu(false);
       return;
     }
 
-    nudgeTimerRef.current = window.setTimeout(() => {
-      nudgeTimerRef.current = null;
-      if (!hasClickedMenuRef.current) {
-        setShouldNudgeMenu(true);
-      }
+    const timer = window.setTimeout(() => {
+      if (!hasClickedMenuRef.current) setShouldNudgeMenu(true);
     }, 60_000);
 
-    return () => {
-      if (nudgeTimerRef.current !== null) {
-        window.clearTimeout(nudgeTimerRef.current);
-        nudgeTimerRef.current = null;
-      }
-    };
+    return () => window.clearTimeout(timer);
   }, [hasClickedMenu, isUnderMaintenance]);
 
-  // If user switches to any other exhibition tab (e.g. via footer), mark menu/tabs as explored
   useEffect(() => {
     if (route.stage === 'main' && route.tab !== 'explore' && !hasClickedMenuRef.current) {
       hasClickedMenuRef.current = true;
@@ -183,7 +162,6 @@ export default function App() {
     }
   }, [route.stage, route.tab]);
 
-  // Push a new entry onto browser history so Back / Forward work naturally without trapping reloads on a stale hash
   const navigateTo = useCallback(
     (next: AppRoute, options?: { replace?: boolean; fromModal?: boolean }) => {
       const prev = routeRef.current;
@@ -246,15 +224,11 @@ export default function App() {
 
   const handleOpenMapModal = useCallback(
     (modalId: string) => {
-      navigateTo(
-        { stage: 'main', tab: 'explore', modalId },
-        { fromModal: true }
-      );
+      navigateTo({ stage: 'main', tab: 'explore', modalId }, { fromModal: true });
     },
     [navigateTo]
   );
 
-  // Directly clear modalId synchronously so X / 返回地圖 / backdrop never stall in iframes or rapid clicks
   const handleCloseMapModal = useCallback(() => {
     const current = routeRef.current;
     if (!current.modalId) return;
@@ -269,7 +243,7 @@ export default function App() {
     });
   }, []);
 
-  // ================= 展覽調整中 =================
+  // 施工維護畫面
   if (isUnderMaintenance) {
     if (showMaintenanceAbout) {
       return (
@@ -295,13 +269,13 @@ export default function App() {
 
           <ExhibitionMain
             activeTab="about"
-            onSelectTab={() => {}}
-            onReplayPrologue={() => {}}
-            onOpenTicketMachine={() => {}}
+            onSelectTab={NOOP}
+            onReplayPrologue={NOOP}
+            onOpenTicketMachine={NOOP}
             hasTicket={false}
             activeMapModalId={null}
-            onOpenMapModal={() => {}}
-            onCloseMapModal={() => {}}
+            onOpenMapModal={NOOP}
+            onCloseMapModal={NOOP}
           />
         </div>
       );
@@ -313,11 +287,9 @@ export default function App() {
           <p className="text-xs sm:text-sm tracking-[0.28em] text-[#FFBA84]/85">
             《山線未眠 167｜1998 勝興・回憶舊山線》
           </p>
-
           <h1 className="text-2xl sm:text-4xl font-normal tracking-[0.24em] text-[#FCFAF2]">
             ·····鐵路施工中·····
           </h1>
-
           <div className="pt-4">
             <button
               type="button"
@@ -337,7 +309,6 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#0C0C0C] text-[#0C0C0C]">
-      {/* 進入網站即在背景分批預載地圖圖示與故事大圖 */}
       <BackgroundAssetPreloader />
 
       {route.stage === 'prologue' && (

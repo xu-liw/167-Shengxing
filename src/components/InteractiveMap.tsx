@@ -12,8 +12,6 @@ import {
 import {
   ALL_EXHIBITION_OBJECTS,
   BLOCK_INSTRUMENT_DATA,
-  BLOCK_SECTIONS,
-  BlockSection,
   MAP_OBJECTS,
   MapObject,
   TRAIN_167_OBJECT,
@@ -36,11 +34,10 @@ interface InteractiveMapProps {
 
 const ROUTE_LENGTH_LANDSCAPE = 1800;
 const ROUTE_LENGTH_PORTRAIT = 1100;
-const TOTAL_EXPLORABLE_COUNT = 12; // 11 個沿線故事展品（不含軋日機）+ 莒光167次
+const TOTAL_EXPLORABLE_COUNT = 12;
 
 let hasShownExploreOnboarding = false;
 
-// 站務員復古提燈游標（暖光燈芯 + 莒光橘輪廓，熱點位於燈芯 16,12）
 const LANTERN_CURSOR_SVG = encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
     <circle cx="16" cy="15" r="11" fill="rgba(255, 186, 132, 0.22)"/>
@@ -54,7 +51,6 @@ const LANTERN_CURSOR_SVG = encodeURIComponent(
   </svg>`
 );
 
-// 滑過可互動展品／列車時的復古剪票鉗游標
 const PUNCH_CURSOR_SVG = encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
     <circle cx="16" cy="16" r="12" fill="rgba(240, 94, 28, 0.2)"/>
@@ -89,8 +85,6 @@ export function InteractiveMap({
   const [objects, setObjects] = useState<MapObject[]>(() =>
     JSON.parse(JSON.stringify(MAP_OBJECTS))
   );
-
-  // 僅保存在當次記憶體中，重新整理網頁即自動歸零清空
   const [visitedIds, setVisitedIds] = useState<string[]>([]);
   const [fireworksState, setFireworksState] = useState<{
     key: number;
@@ -128,16 +122,14 @@ export function InteractiveMap({
   }, []);
 
   // 破曉進度（0 = 深夜繁星，1 = 山嵐晨霧與暖橘曙光）
-  const dawnProgress = useMemo(() => {
-    return Math.min(1, visitedIds.length / TOTAL_EXPLORABLE_COUNT);
-  }, [visitedIds.length]);
+  const dawnProgress = useMemo(
+    () => Math.min(1, visitedIds.length / TOTAL_EXPLORABLE_COUNT),
+    [visitedIds.length]
+  );
 
-  const [isLandscape, setIsLandscape] = useState<boolean>(() => {
-    if (typeof window !== 'undefined') {
-      return window.innerWidth > window.innerHeight;
-    }
-    return true;
-  });
+  const [isLandscape, setIsLandscape] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth > window.innerHeight : true
+  );
 
   const [viewportSize, setViewportSize] = useState<{ width: number; height: number }>(() => ({
     width: typeof window !== 'undefined' ? window.innerWidth : 1280,
@@ -145,7 +137,6 @@ export function InteractiveMap({
   }));
 
   const [scrollProgress, setScrollProgress] = useState<number>(0.36);
-
   const [isDebugMode, setIsDebugMode] = useState(false);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
@@ -182,13 +173,15 @@ export function InteractiveMap({
   }, [resolvedModalId, objects]);
 
   useEffect(() => {
-    if (resolvedModalId) {
-      markAsVisited(resolvedModalId);
-    }
+    if (resolvedModalId) markAsVisited(resolvedModalId);
   }, [resolvedModalId, markAsVisited]);
 
-  const [currentSectionIndex, setCurrentSectionIndex] = useState<number>(1);
-  const prevSectionIndexRef = useRef<number>(1);
+  const isInBlockSection2 = useMemo(() => {
+    const percent = scrollProgress * 100;
+    return percent >= 34 && percent < 68;
+  }, [scrollProgress]);
+
+  const prevInBlockSection2Ref = useRef<boolean>(true);
   const hasInitializedScrollRef = useRef<boolean>(false);
 
   const [showNorthHint, setShowNorthHint] = useState<boolean>(true);
@@ -203,10 +196,11 @@ export function InteractiveMap({
     () => (hasShownExploreOnboarding ? 'hidden' : 'entering')
   );
   const onboardingTimersRef = useRef<number[]>([]);
-  const [isTouchDevice, setIsTouchDevice] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return window.matchMedia?.('(pointer: coarse)').matches ?? false;
-  });
+  const [isTouchDevice, setIsTouchDevice] = useState<boolean>(() =>
+    typeof window !== 'undefined'
+      ? (window.matchMedia?.('(pointer: coarse)').matches ?? false)
+      : false
+  );
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const activeRouteRef = useRef<HTMLDivElement | null>(null);
@@ -215,10 +209,6 @@ export function InteractiveMap({
 
   const isPanningRef = useRef(false);
   const panStartRef = useRef({ x: 0, y: 0, scrollLeft: 0, scrollTop: 0 });
-
-  const activeBlockSection: BlockSection = useMemo(() => {
-    return BLOCK_SECTIONS[currentSectionIndex] || BLOCK_SECTIONS[1];
-  }, [currentSectionIndex]);
 
   const halfW = viewportSize.width / 2;
   const halfH = viewportSize.height / 2;
@@ -268,8 +258,7 @@ export function InteractiveMap({
         const rawT = nextLandscape
           ? container.scrollLeft / ROUTE_LENGTH_LANDSCAPE
           : container.scrollTop / ROUTE_LENGTH_PORTRAIT;
-        const clampedT = Math.max(0, Math.min(1, rawT));
-        syncTrainDomPosition(clampedT, nextLandscape);
+        syncTrainDomPosition(Math.max(0, Math.min(1, rawT)), nextLandscape);
       }
     };
 
@@ -278,9 +267,7 @@ export function InteractiveMap({
       typeof ResizeObserver !== 'undefined' && container
         ? new ResizeObserver(() => updateSize())
         : null;
-    if (observer && container) {
-      observer.observe(container);
-    }
+    if (observer && container) observer.observe(container);
     window.addEventListener('resize', updateSize);
     return () => {
       observer?.disconnect();
@@ -300,32 +287,18 @@ export function InteractiveMap({
     }
 
     hasShownExploreOnboarding = true;
-
-    const enterTimer = window.setTimeout(() => {
-      setOnboardingPhase('visible');
-    }, 200);
-
-    const leaveTimer = window.setTimeout(() => {
-      setOnboardingPhase('leaving');
-    }, 6200);
-
-    const hideTimer = window.setTimeout(() => {
-      setOnboardingPhase('hidden');
-    }, 6900);
-
+    const enterTimer = window.setTimeout(() => setOnboardingPhase('visible'), 200);
+    const leaveTimer = window.setTimeout(() => setOnboardingPhase('leaving'), 6200);
+    const hideTimer = window.setTimeout(() => setOnboardingPhase('hidden'), 6900);
     onboardingTimersRef.current = [enterTimer, leaveTimer, hideTimer];
 
-    return () => {
-      clearOnboardingTimers();
-    };
+    return () => clearOnboardingTimers();
   }, [clearOnboardingTimers]);
 
   const dismissOnboarding = useCallback(() => {
     clearOnboardingTimers();
     setOnboardingPhase('leaving');
-    const hideTimer = window.setTimeout(() => {
-      setOnboardingPhase('hidden');
-    }, 500);
+    const hideTimer = window.setTimeout(() => setOnboardingPhase('hidden'), 500);
     onboardingTimersRef.current = [hideTimer];
   }, [clearOnboardingTimers]);
 
@@ -338,9 +311,7 @@ export function InteractiveMap({
     clearOnboardingTimers();
     hasShownExploreOnboarding = true;
     setOnboardingPhase('entering');
-    const enterTimer = window.setTimeout(() => {
-      setOnboardingPhase('visible');
-    }, 20);
+    const enterTimer = window.setTimeout(() => setOnboardingPhase('visible'), 20);
     onboardingTimersRef.current = [enterTimer];
   }, [onboardingPhase, clearOnboardingTimers, dismissOnboarding]);
 
@@ -350,9 +321,7 @@ export function InteractiveMap({
     ignoreDirectionScrollRef.current = true;
     isUserInteractingRef.current = false;
 
-    if (introHintTimerRef.current !== null) {
-      window.clearTimeout(introHintTimerRef.current);
-    }
+    if (introHintTimerRef.current !== null) window.clearTimeout(introHintTimerRef.current);
     introHintTimerRef.current = window.setTimeout(() => {
       setShowNorthHint(false);
       setShowSouthHint(false);
@@ -360,14 +329,8 @@ export function InteractiveMap({
     }, 4000);
 
     return () => {
-      if (introHintTimerRef.current !== null) {
-        window.clearTimeout(introHintTimerRef.current);
-        introHintTimerRef.current = null;
-      }
-      if (ignoreDirectionTimerRef.current !== null) {
-        window.clearTimeout(ignoreDirectionTimerRef.current);
-        ignoreDirectionTimerRef.current = null;
-      }
+      if (introHintTimerRef.current !== null) window.clearTimeout(introHintTimerRef.current);
+      if (ignoreDirectionTimerRef.current !== null) window.clearTimeout(ignoreDirectionTimerRef.current);
     };
   }, []);
 
@@ -402,11 +365,9 @@ export function InteractiveMap({
       }
 
       scrollToProgress(shengxingT, smooth);
-
       setScrollProgress(shengxingT);
       lastScrollProgressRef.current = shengxingT;
-      prevSectionIndexRef.current = 1;
-      setCurrentSectionIndex(1);
+      prevInBlockSection2Ref.current = true;
       syncTrainDomPosition(shengxingT, isLandscape);
 
       ignoreDirectionTimerRef.current = window.setTimeout(
@@ -430,9 +391,7 @@ export function InteractiveMap({
           ? targetObj.landscapePos.x / 100
           : targetObj.portraitPos.y / 100;
         scrollToProgress(targetT, true);
-        if (onSelectStation) {
-          onSelectStation(targetObj.id);
-        }
+        if (onSelectStation) onSelectStation(targetObj.id);
       }
       openModalById(nextId);
     },
@@ -445,9 +404,7 @@ export function InteractiveMap({
   }, [isLandscape, centerOnShengxing]);
 
   useEffect(() => {
-    const handleCenterEvent = () => {
-      centerOnShengxing(true);
-    };
+    const handleCenterEvent = () => centerOnShengxing(true);
     window.addEventListener('center-shengxing', handleCenterEvent);
     return () => window.removeEventListener('center-shengxing', handleCenterEvent);
   }, [centerOnShengxing]);
@@ -456,12 +413,8 @@ export function InteractiveMap({
     const container = scrollContainerRef.current;
     if (!container) return;
 
-    const markUserInteracting = () => {
+    const clearIgnoreGuard = () => {
       isUserInteractingRef.current = true;
-    };
-
-    const handleWheel = (e: WheelEvent) => {
-      markUserInteracting();
       if (hasInitializedScrollRef.current && ignoreDirectionScrollRef.current) {
         ignoreDirectionScrollRef.current = false;
         if (ignoreDirectionTimerRef.current !== null) {
@@ -469,6 +422,10 @@ export function InteractiveMap({
           ignoreDirectionTimerRef.current = null;
         }
       }
+    };
+
+    const handleWheel = (e: WheelEvent) => {
+      clearIgnoreGuard();
       if (!isLandscape) return;
       if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
         e.preventDefault();
@@ -476,22 +433,11 @@ export function InteractiveMap({
       }
     };
 
-    const handleTouchMove = () => {
-      markUserInteracting();
-      if (hasInitializedScrollRef.current && ignoreDirectionScrollRef.current) {
-        ignoreDirectionScrollRef.current = false;
-        if (ignoreDirectionTimerRef.current !== null) {
-          window.clearTimeout(ignoreDirectionTimerRef.current);
-          ignoreDirectionTimerRef.current = null;
-        }
-      }
-    };
-
     container.addEventListener('wheel', handleWheel, { passive: false });
-    container.addEventListener('touchmove', handleTouchMove, { passive: true });
+    container.addEventListener('touchmove', clearIgnoreGuard, { passive: true });
     return () => {
       container.removeEventListener('wheel', handleWheel);
-      container.removeEventListener('touchmove', handleTouchMove);
+      container.removeEventListener('touchmove', clearIgnoreGuard);
     };
   }, [isLandscape]);
 
@@ -518,27 +464,17 @@ export function InteractiveMap({
           window.clearTimeout(introHintTimerRef.current);
           introHintTimerRef.current = null;
         }
-        if (delta > 0) {
-          setShowNorthHint(true);
-          setShowSouthHint(false);
-        } else {
-          setShowNorthHint(false);
-          setShowSouthHint(true);
-        }
+        setShowNorthHint(delta > 0);
+        setShowSouthHint(delta <= 0);
         lastScrollProgressRef.current = clampedT;
       }
     } else {
       lastScrollProgressRef.current = clampedT;
     }
 
-    const matchedSecIdx = BLOCK_SECTIONS.findIndex((sec) => {
-      const range = isLandscape ? sec.rangeLandscape : sec.rangePortrait;
-      return percent >= range[0] && percent < range[1];
-    });
-
-    if (matchedSecIdx !== -1 && matchedSecIdx !== prevSectionIndexRef.current) {
-      prevSectionIndexRef.current = matchedSecIdx;
-      setCurrentSectionIndex(matchedSecIdx);
+    const inSec2 = percent >= 34 && percent < 68;
+    if (inSec2 !== prevInBlockSection2Ref.current) {
+      prevInBlockSection2Ref.current = inSec2;
       if (hasInitializedScrollRef.current) {
         soundEngine.playBlockBell();
       }
@@ -605,10 +541,8 @@ export function InteractiveMap({
         e.preventDefault();
         setIsDebugMode((prev) => !prev);
         soundEngine.playSelectClick();
-      } else if (e.key === 'Escape') {
-        if (isDebugMode && !activeStoryObject && !isDaterOpen) {
-          setIsDebugMode(false);
-        }
+      } else if (e.key === 'Escape' && isDebugMode && !activeStoryObject && !isDaterOpen) {
+        setIsDebugMode(false);
       }
     };
 
@@ -636,10 +570,9 @@ export function InteractiveMap({
       setObjects((prev) =>
         prev.map((item) => {
           if (item.id !== objId) return item;
-          if (isLandscape) {
-            return { ...item, landscapePos: { x: clampedX, y: clampedY } };
-          }
-          return { ...item, portraitPos: { x: clampedX, y: clampedY } };
+          return isLandscape
+            ? { ...item, landscapePos: { x: clampedX, y: clampedY } }
+            : { ...item, portraitPos: { x: clampedX, y: clampedY } };
         })
       );
     };
@@ -687,13 +620,9 @@ export function InteractiveMap({
       const t = i / steps;
       const crossFrac = getTrackCrossPercent(t) / 100;
       if (isLandscape) {
-        const px = halfW + t * ROUTE_LENGTH_LANDSCAPE;
-        const py = crossFrac * canvasHeight;
-        activePoints.push(`${px.toFixed(2)},${py.toFixed(2)}`);
+        activePoints.push(`${(halfW + t * ROUTE_LENGTH_LANDSCAPE).toFixed(2)},${(crossFrac * canvasHeight).toFixed(2)}`);
       } else {
-        const px = crossFrac * canvasWidth;
-        const py = halfH + t * ROUTE_LENGTH_PORTRAIT;
-        activePoints.push(`${px.toFixed(2)},${py.toFixed(2)}`);
+        activePoints.push(`${(crossFrac * canvasWidth).toFixed(2)},${(halfH + t * ROUTE_LENGTH_PORTRAIT).toFixed(2)}`);
       }
     }
 
@@ -721,22 +650,17 @@ export function InteractiveMap({
     (getTrackCrossPercent(scrollProgress) / 100) * (isLandscape ? canvasHeight : canvasWidth);
 
   const isTrainVisited = visitedIds.includes(TRAIN_167_OBJECT.id);
-
-  // 三階段區間判斷：只有滑到該區段時才觸發「從右向左漸淡入」，離開後「由左至右淡出」
   const isNorthZoneActive = scrollProgress >= 0.0 && scrollProgress < 0.25;
   const isCenterZoneActive = scrollProgress >= 0.25 && scrollProgress < 0.62;
   const isSouthZoneActive = scrollProgress >= 0.62 && scrollProgress <= 1.0;
 
-  // 清晨來臨時星點完全退場（1 -> 0），經緯網格與流星也隨之淡出
   const starOpacity = Math.max(0, 1 - dawnProgress * 1.15);
   const gridOpacity = Math.max(0.18, 1 - dawnProgress * 0.82);
 
   return (
     <div className="relative w-full h-full bg-[#040617] text-[#FCFAF2] overflow-hidden select-none font-serif">
-      {/* 連點 5 下 Navbar 標題或全探索完成時觸發的質感煙火彩蛋 */}
       <MapFireworksCanvas triggerKey={fireworksState.key} mode={fireworksState.mode} />
 
-      {/* 電腦版提燈游標與可互動展品剪票鉗游標樣式 */}
       <style>{`
         @media (hover: hover) and (pointer: fine) {
           .lantern-map-stage {
@@ -760,7 +684,7 @@ export function InteractiveMap({
         }
       `}</style>
 
-      {/* ================= FLOATING TOP-LEFT MAP GUIDE BUTTON ('?') ================= */}
+      {/* 地圖導覽指南按鈕 */}
       <button
         type="button"
         onClick={toggleOnboardingGuide}
@@ -776,7 +700,7 @@ export function InteractiveMap({
         <HelpCircle className="w-4 h-4" aria-hidden="true" />
       </button>
 
-      {/* ================= FLOATING LIGHTWEIGHT CENTER SHENGXING BUTTON ================= */}
+      {/* 置中勝興按鈕 */}
       <button
         type="button"
         onClick={() => {
@@ -790,7 +714,7 @@ export function InteractiveMap({
         <span>置中勝興</span>
       </button>
 
-      {/* ================= DEBUG MODE FLOATING BANNER ================= */}
+      {/* Debug 拖曳座標工具列（按 D 鍵切換） */}
       {isDebugMode && (
         <div className="absolute top-4 left-14 z-30 px-3.5 py-2 bg-[#FFBA84] text-[#0C0C0C] border border-[#0C0C0C]/40 rounded shadow-xl flex items-center gap-2.5 text-xs animate-notice-enter">
           <div className="flex items-center gap-1.5">
@@ -834,7 +758,7 @@ export function InteractiveMap({
         </div>
       )}
 
-      {/* ================= DIRECTION INDICATORS AT VIEWPORT EDGES ================= */}
+      {/* 起終點方向提示 */}
       {isLandscape ? (
         <>
           <div
@@ -875,7 +799,7 @@ export function InteractiveMap({
         </>
       )}
 
-      {/* ================= FIRST-VISIT EXPLORATION ONBOARDING DIALOG ================= */}
+      {/* 初次進入操作導引 */}
       {onboardingPhase !== 'hidden' && (
         <div
           role="status"
@@ -913,7 +837,7 @@ export function InteractiveMap({
         </div>
       )}
 
-      {/* ================= ⑫ CENTERED MOVING TRAIN ================= */}
+      {/* 畫面中央移動列車（莒光167次） */}
       <div
         ref={trainOverlayRef}
         className="pointer-events-none absolute top-0 left-0 z-25 overflow-hidden"
@@ -955,7 +879,7 @@ export function InteractiveMap({
         </button>
       </div>
 
-      {/* ================= SCROLLABLE MAP VIEWPORT ================= */}
+      {/* 可捲動地圖畫布 */}
       <div
         ref={scrollContainerRef}
         onScroll={handleScroll}
@@ -964,7 +888,6 @@ export function InteractiveMap({
           isLandscape ? 'overflow-x-auto overflow-y-hidden' : 'overflow-y-auto overflow-x-hidden'
         }`}
       >
-        {/* Full Map Canvas — 由深夜繁星漸變至山嵐晨霧與暖橘曙光的畫布 */}
         <div
           className="relative night-sky-canvas overflow-hidden"
           style={{
@@ -972,7 +895,7 @@ export function InteractiveMap({
             height: `${canvasHeight}px`,
           }}
         >
-          {/* 1. 山嵐晨霧藍底層（深靛藍 → 霧藍 → 微暖晨嵐灰藍） */}
+          {/* 破曉漸層背景層 */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 transition-opacity duration-1000 ease-out"
@@ -983,8 +906,6 @@ export function InteractiveMap({
                 : 'linear-gradient(180deg, #2F384E 0%, #1E3252 34%, #10213D 72%, #071124 100%)',
             }}
           />
-
-          {/* 2. 穿過山稜邊緣的柔和暖橘曙光（像天邊剛透出微光，邊界化開不生硬） */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 transition-opacity duration-1000 ease-out"
@@ -995,8 +916,6 @@ export function InteractiveMap({
                 : 'radial-gradient(ellipse 100% 44% at 50% 0%, rgba(240, 94, 28, 0.24) 0%, rgba(255, 186, 132, 0.14) 38%, rgba(45, 62, 92, 0.05) 72%, transparent 100%)',
             }}
           />
-
-          {/* 3. 山谷薄霧與呼吸光感（讓晨光推移帶有空氣濕氣與層次） */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 transition-opacity duration-1000 ease-out"
@@ -1008,14 +927,12 @@ export function InteractiveMap({
             }}
           />
 
-          {/* 細微經緯度網狀格子（清晨來臨時退淡） */}
+          {/* 經緯網格、繁星與流星 */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 starfield-grid transition-opacity duration-1000 ease-out"
             style={{ opacity: gridOpacity }}
           />
-
-          {/* 三層固定位置閃爍繁星（清晨來臨時完全隱入晨光退場） */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 starfield-layer-1 transition-opacity duration-1000 ease-out"
@@ -1031,8 +948,6 @@ export function InteractiveMap({
             className="pointer-events-none absolute inset-0 starfield-layer-3 transition-opacity duration-1000 ease-out"
             style={{ opacity: starOpacity }}
           />
-
-          {/* 偶爾劃過夜空的流星（破曉後完全淡出） */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 overflow-hidden transition-opacity duration-1000 ease-out"
@@ -1043,7 +958,7 @@ export function InteractiveMap({
             <span className="shooting-star" style={{ top: '68%', left: '84%', animationDelay: '9.4s' }} />
           </div>
 
-          {/* ================= CONTINUOUS RAILWAY TRACK SVG ================= */}
+          {/* 鐵道軌跡 SVG */}
           <svg
             width={canvasWidth}
             height={canvasHeight}
@@ -1113,66 +1028,13 @@ export function InteractiveMap({
               </linearGradient>
             </defs>
 
-            <path
-              d={trackGeometry.northExtensionD}
-              fill="none"
-              stroke="url(#north-casing-fade)"
-              strokeWidth="11"
-              strokeLinecap="butt"
-            />
-            <path
-              d={trackGeometry.northExtensionD}
-              fill="none"
-              stroke="url(#north-dash-fade)"
-              strokeWidth="6"
-              strokeDasharray="16 16"
-              strokeLinecap="butt"
-            />
-
-            <path
-              d={trackGeometry.southExtensionD}
-              fill="none"
-              stroke="url(#south-casing-fade)"
-              strokeWidth="11"
-              strokeLinecap="butt"
-            />
-            <path
-              d={trackGeometry.southExtensionD}
-              fill="none"
-              stroke="url(#south-dash-fade)"
-              strokeWidth="6"
-              strokeDasharray="16 16"
-              strokeLinecap="butt"
-            />
-
-            <path
-              d={trackGeometry.activePathD}
-              fill="none"
-              stroke="rgba(186, 218, 255, 0.16)"
-              strokeWidth="12.5"
-              strokeLinecap="butt"
-              strokeLinejoin="round"
-            />
-
-            <path
-              d={trackGeometry.activePathD}
-              fill="none"
-              stroke="#02030D"
-              strokeWidth="11"
-              strokeLinecap="butt"
-              strokeLinejoin="round"
-              filter="url(#track-shadow)"
-            />
-
-            <path
-              d={trackGeometry.activePathD}
-              fill="none"
-              stroke="#F7F3E8"
-              strokeWidth="6"
-              strokeDasharray="16 16"
-              strokeLinecap="butt"
-              strokeLinejoin="round"
-            />
+            <path d={trackGeometry.northExtensionD} fill="none" stroke="url(#north-casing-fade)" strokeWidth="11" strokeLinecap="butt" />
+            <path d={trackGeometry.northExtensionD} fill="none" stroke="url(#north-dash-fade)" strokeWidth="6" strokeDasharray="16 16" strokeLinecap="butt" />
+            <path d={trackGeometry.southExtensionD} fill="none" stroke="url(#south-casing-fade)" strokeWidth="11" strokeLinecap="butt" />
+            <path d={trackGeometry.southExtensionD} fill="none" stroke="url(#south-dash-fade)" strokeWidth="6" strokeDasharray="16 16" strokeLinecap="butt" />
+            <path d={trackGeometry.activePathD} fill="none" stroke="rgba(186, 218, 255, 0.16)" strokeWidth="12.5" strokeLinecap="butt" strokeLinejoin="round" />
+            <path d={trackGeometry.activePathD} fill="none" stroke="#02030D" strokeWidth="11" strokeLinecap="butt" strokeLinejoin="round" filter="url(#track-shadow)" />
+            <path d={trackGeometry.activePathD} fill="none" stroke="#F7F3E8" strokeWidth="6" strokeDasharray="16 16" strokeLinecap="butt" strokeLinejoin="round" />
 
             {trackGeometry.milestonePoints.map((pt) => (
               <g key={pt.label}>
@@ -1182,7 +1044,7 @@ export function InteractiveMap({
             ))}
           </svg>
 
-          {/* ================= ACTIVE ROUTE CONTAINER ================= */}
+          {/* 沿線互動物件容器 */}
           <div
             ref={activeRouteRef}
             className="absolute z-20"
@@ -1202,12 +1064,11 @@ export function InteractiveMap({
                   }
             }
           >
-            {/* 三階段背景歷史註記（無外框、滑到該區段才「從右向左漸淡入」，離開後「由左至右淡出」） */}
+            {/* 三階段背景歷史註記 */}
             <div
               aria-hidden="true"
               className="pointer-events-none select-none absolute inset-0 overflow-hidden"
             >
-              {/* 北段水印：1908 陡坡爬升 */}
               <div
                 className={`absolute -translate-x-1/2 -translate-y-1/2 text-center transition-all duration-700 ease-out ${
                   isNorthZoneActive
@@ -1228,7 +1089,6 @@ export function InteractiveMap({
                 </p>
               </div>
 
-              {/* 中段水印：勝興最高點 */}
               <div
                 className={`absolute -translate-x-1/2 -translate-y-1/2 text-center transition-all duration-700 ease-out ${
                   isCenterZoneActive
@@ -1249,7 +1109,6 @@ export function InteractiveMap({
                 </p>
               </div>
 
-              {/* 南段水印：1998.09.23 末班駛離 */}
               <div
                 className={`absolute -translate-x-1/2 -translate-y-1/2 text-center transition-all duration-700 ease-out ${
                   isSouthZoneActive
@@ -1299,7 +1158,6 @@ export function InteractiveMap({
                     top: `${pos.y}%`,
                   }}
                 >
-                  {/* 已探訪小橘圓點（軋日機不顯示） */}
                   {!isDebugMode && !isDater && isObjVisited && (
                     <span
                       aria-hidden="true"
@@ -1429,21 +1287,21 @@ export function InteractiveMap({
                         iconFile={obj.mapIcon}
                         alt={obj.name}
                         className={`w-14 h-14 sm:w-16 sm:h-16 object-contain transition-all duration-300 ${
-                          activeBlockSection.status === 'occupied'
+                          isInBlockSection2
                             ? 'block-graphic-img-occupied'
                             : 'block-graphic-img-clear'
                         }`}
                         fallback={
                           <div
                             className={`w-14 h-14 rounded-lg bg-[#040617]/80 backdrop-blur-xs border-2 border-dashed flex flex-col items-center justify-center text-center transition-all duration-300 ${
-                              activeBlockSection.status === 'occupied'
+                              isInBlockSection2
                                 ? 'block-graphic-occupied'
                                 : 'block-graphic-clear'
                             }`}
                           >
                             <span
                               className={`w-3 h-3 rounded-full ${
-                                activeBlockSection.status === 'occupied'
+                                isInBlockSection2
                                   ? 'bg-[#EF4444] shadow-[0_0_12px_#EF4444]'
                                   : 'bg-[#4ADE80] shadow-[0_0_12px_#4ADE80]'
                               }`}
@@ -1476,7 +1334,7 @@ export function InteractiveMap({
         </div>
       </div>
 
-      {/* ================= MODAL 1: STORY OBJECTS ================= */}
+      {/* 展品故事彈窗 */}
       <StoryCardModal
         object={activeStoryObject}
         onClose={closeActiveModal}
@@ -1484,7 +1342,7 @@ export function InteractiveMap({
         isVisited={activeStoryObject ? visitedIds.includes(activeStoryObject.id) : false}
       />
 
-      {/* ================= MODAL 2: TICKET DATER MACHINE ================= */}
+      {/* 軋日機彈窗 */}
       <TicketDaterModal
         isOpen={isDaterOpen}
         onClose={closeActiveModal}
