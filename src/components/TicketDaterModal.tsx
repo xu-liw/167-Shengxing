@@ -63,6 +63,7 @@ export function TicketDaterModal({
   const [selectedDateType, setSelectedDateType] = useState<'historical' | 'today'>('historical');
   const [isStamped, setIsStamped] = useState(false);
   const [stampFeedback, setStampFeedback] = useState<string | null>(null);
+  const [exportedMobileImageUrl, setExportedMobileImageUrl] = useState<string | null>(null);
   const [slideProgress, setSlideProgress] = useState(0);
   const [isDraggingSlide, setIsDraggingSlide] = useState(false);
   const [maxTravelPx, setMaxTravelPx] = useState(280);
@@ -201,6 +202,7 @@ export function TicketDaterModal({
     setSlideProgress(1);
     setIsDraggingSlide(false);
     setIsStamped(true);
+    setExportedMobileImageUrl(null);
     setStampFeedback(`已完成「${activeDateString}」鋼印壓印，可於下方下載紀念車票。`);
     soundEngine.playMechanicalStamp();
   }, [activeDateString]);
@@ -250,14 +252,57 @@ export function TicketDaterModal({
     }
   };
 
+  // 相容 iPhone Safari / Android 與桌面瀏覽器的車票下載函式
   const handleDownloadTicketPNG = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     soundEngine.playSelectClick();
-    const link = document.createElement('a');
-    link.download = `山線未眠 167_舊山線線上策展紀念車票_${activeDateString}.png`;
-    link.href = canvas.toDataURL('image/png');
-    link.click();
+
+    const filename = `山線未眠 167_舊山線線上策展紀念車票_${activeDateString}.png`;
+    const isMobile =
+      typeof navigator !== 'undefined' &&
+      /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+
+    canvas.toBlob(async (blob) => {
+      if (!blob) return;
+
+      // 1. iPhone / 手機裝置優先喚起 iOS/Android 原生分享面板（可直接點「儲存影像」進相簿）
+      if (isMobile && typeof navigator !== 'undefined' && navigator.share) {
+        try {
+          const file = new File([blob], filename, { type: 'image/png' });
+          if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              files: [file],
+              title: '《山線未眠 167》紀念車票',
+            });
+            setStampFeedback('已開啟系統分享選單，請點選「儲存影像」存入相簿。');
+            return;
+          }
+        } catch (err) {
+          if ((err as Error)?.name === 'AbortError') return;
+        }
+      }
+
+      // 2. 桌面瀏覽器與不支援 Web Share 的環境：使用 Blob URL + DOM 掛載觸發下載
+      const blobUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = filename;
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      // 3. 若是手機內建瀏覽器（如 LINE / IG）無法自動存檔，同步顯示可長按儲存的圖片備案
+      if (isMobile) {
+        setExportedMobileImageUrl(canvas.toDataURL('image/png'));
+        setStampFeedback('若未自動下載，請直接「長按下方車票圖片 → 儲存到照片」。');
+      }
+
+      window.setTimeout(() => {
+        URL.revokeObjectURL(blobUrl);
+      }, 15_000);
+    }, 'image/png');
   };
 
   const handleResetStamp = () => {
@@ -265,6 +310,7 @@ export function TicketDaterModal({
     setIsStamped(false);
     setSlideProgress(0);
     setStampFeedback(null);
+    setExportedMobileImageUrl(null);
   };
 
   if (!isOpen || forceClosed || typeof document === 'undefined') return null;
@@ -357,6 +403,7 @@ export function TicketDaterModal({
                   setIsStamped(false);
                   setSlideProgress(0);
                   setStampFeedback(null);
+                  setExportedMobileImageUrl(null);
                   soundEngine.playSelectClick();
                 }}
                 className={`min-h-[38px] px-3.5 py-1.5 text-xs sm:text-sm tracking-[0.08em] transition-colors cursor-pointer border ${
@@ -374,6 +421,7 @@ export function TicketDaterModal({
                   setIsStamped(false);
                   setSlideProgress(0);
                   setStampFeedback(null);
+                  setExportedMobileImageUrl(null);
                   soundEngine.playSelectClick();
                 }}
                 className={`min-h-[38px] px-3.5 py-1.5 text-xs sm:text-sm tracking-[0.08em] transition-colors cursor-pointer border ${
@@ -534,6 +582,20 @@ export function TicketDaterModal({
             <div className="p-3 bg-[#FFBA84]/20 border border-[#FFBA84] text-xs font-medium text-[#0B346E] flex items-center gap-2 animate-notice-enter">
               <Check className="w-4 h-4 text-[#F05E1C] shrink-0" aria-hidden="true" />
               <span>{stampFeedback}</span>
+            </div>
+          )}
+
+          {/* 手機內建瀏覽器無法自動存檔時的長按儲存備援圖 */}
+          {exportedMobileImageUrl && (
+            <div className="flex flex-col items-center gap-2 p-4 bg-[#0C0C0C]/5 border border-[#0C0C0C]/15">
+              <img
+                src={exportedMobileImageUrl}
+                alt={`山線未眠 167 紀念車票 ${activeDateString}`}
+                className="w-full max-w-[220px] h-auto aspect-[480/800] shadow-md border border-[#0C0C0C]/25 bg-[#F8F5EC]"
+              />
+              <span className="text-xs text-[#0B346E]">
+                長按上方車票圖片即可「儲存到照片」
+              </span>
             </div>
           )}
 
