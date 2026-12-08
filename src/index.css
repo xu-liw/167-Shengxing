@@ -12,8 +12,8 @@
 
 /* ================= 主題色票變數（預設深色模式） ================= */
 :root {
-  --theme-bg: #12100E;
-  --theme-bg-rgb: 18 16 14;
+  --theme-bg: #1C1C1C;
+  --theme-bg-rgb: 28 28 28;
   --theme-ink: #FCFAF2;
   --theme-ink-rgb: 252 250 242;
   --theme-tra-blue: #7CB3F8;
@@ -60,7 +60,7 @@ html.light-theme {
   transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
 }
 
-/* 米白底自動切換（深色時為夜黑 #12100E，淺色時為米白 #FCFAF2） */
+/* 米白底自動切換（深色時為炭灰黑 #1C1C1C，淺色時為米白 #FCFAF2） */
 .theme-adaptive[class*="bg-[#FCFAF2]"],
 .theme-adaptive [class*="bg-[#FCFAF2]"] {
   background-color: var(--theme-bg) !important;
@@ -114,7 +114,7 @@ html.light-theme {
 
 /* 反白深色按鈕（如「返回地圖」、「壓印」預設態）在深色模式下轉為亮框按鈕保持高對比 */
 .theme-adaptive button[class*="bg-[#0C0C0C]"] {
-  background-color: #24201C !important;
+  background-color: #262626 !important;
   color: #FCFAF2 !important;
   border: 1px solid rgba(252, 250, 242, 0.28) !important;
 }

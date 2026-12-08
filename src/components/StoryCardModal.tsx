@@ -25,6 +25,7 @@ export function StoryCardModal({
   }, [object?.id]);
 
   const handleClose = () => {
+    soundEngine.playRejectBuzz();
     if (object) setDismissedId(object.id);
     onClose();
   };
@@ -33,6 +34,7 @@ export function StoryCardModal({
     if (!object || dismissedId === object.id) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        soundEngine.playRejectBuzz();
         setDismissedId(object.id);
         onClose();
       }

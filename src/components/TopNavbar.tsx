@@ -61,7 +61,10 @@ export function TopNavbar({
   useEffect(() => {
     if (!isMenuOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCloseMenu();
+      if (e.key === 'Escape') {
+        soundEngine.playRejectBuzz();
+        onCloseMenu();
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
@@ -93,19 +96,36 @@ export function TopNavbar({
     window.dispatchEvent(new CustomEvent('center-shengxing'));
   };
 
+  const isLight = theme === 'light';
+
   return (
     <>
-      <header className="theme-adaptive fixed top-0 left-0 right-0 z-40 h-16 bg-[#FCFAF2]/95 backdrop-blur-sm border-b border-[#0C0C0C]/12">
+      <header
+        className={`fixed top-0 left-0 right-0 z-40 h-16 backdrop-blur-sm border-b transition-colors duration-250 ${
+          isLight
+            ? 'bg-[#FCFAF2]/95 text-[#0C0C0C] border-[#0C0C0C]/12'
+            : 'bg-[#0C0C0C]/95 text-[#FCFAF2] border-[#FCFAF2]/12'
+        }`}
+      >
         <div className="max-w-[1240px] h-full mx-auto px-4 sm:px-8 grid grid-cols-3 items-center">
           {/* 左側：選單按鈕 */}
           <div className="relative flex items-center justify-start">
             <button
               type="button"
-              onClick={onToggleMenu}
+              onClick={() => {
+                if (isMenuOpen) {
+                  soundEngine.playRejectBuzz();
+                } else {
+                  soundEngine.playSelectClick();
+                }
+                onToggleMenu();
+              }}
               aria-expanded={isMenuOpen}
               aria-controls="exhibition-nav-drawer"
               aria-label={isMenuOpen ? '關閉導覽選單' : '開啟導覽選單'}
-              className="relative inline-flex items-center gap-2.5 min-h-[44px] min-w-[44px] px-2 -ml-2 text-[#0C0C0C] hover:text-[#F05E1C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F05E1C] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className={`relative inline-flex items-center gap-2.5 min-h-[44px] min-w-[44px] px-2 -ml-2 hover:text-[#F05E1C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F05E1C] transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                isLight ? 'text-[#0C0C0C]' : 'text-[#FCFAF2]'
+              }`}
             >
               <span className="relative inline-flex items-center justify-center">
                 {isMenuOpen ? (
@@ -132,7 +152,9 @@ export function TopNavbar({
             <button
               type="button"
               onClick={handleCenterTitleClick}
-              className="italic min-h-[44px] px-2 text-lg sm:text-xl tracking-[0.22em] text-[#0C0C0C] hover:text-[#F05E1C] transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F05E1C]"
+              className={`italic min-h-[44px] px-2 text-lg sm:text-xl tracking-[0.22em] hover:text-[#F05E1C] transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F05E1C] ${
+                isLight ? 'text-[#0C0C0C]' : 'text-[#FCFAF2]'
+              }`}
               title="回首頁"
             >
               山線未眠 167
@@ -144,10 +166,12 @@ export function TopNavbar({
             <button
               type="button"
               onClick={handleToggleTheme}
-              aria-pressed={theme === 'light'}
+              aria-pressed={isLight}
               aria-label={theme === 'dark' ? '切換為淺色模式' : '切換為深色模式'}
               title={theme === 'dark' ? '切換為淺色模式' : '切換為深色模式'}
-              className="inline-flex items-center gap-1.5 min-h-[44px] min-w-[44px] justify-center sm:justify-end px-2 text-[#0C0C0C] hover:text-[#F05E1C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F05E1C] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className={`inline-flex items-center gap-1.5 min-h-[44px] min-w-[44px] justify-center sm:justify-end px-2 hover:text-[#F05E1C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F05E1C] transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                isLight ? 'text-[#0C0C0C]' : 'text-[#FCFAF2]'
+              }`}
             >
               <span className="hidden md:inline text-sm tracking-[0.14em]">
                 {theme === 'dark' ? '深色' : '淺色'}
@@ -164,13 +188,20 @@ export function TopNavbar({
               onClick={onToggleMute}
               aria-pressed={isMuted}
               aria-label={isMuted ? '開啟環境音' : '靜音'}
-              className="inline-flex items-center gap-2 min-h-[44px] min-w-[44px] justify-center sm:justify-end px-2 -mr-2 text-[#0C0C0C] hover:text-[#F05E1C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F05E1C] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className={`inline-flex items-center gap-2 min-h-[44px] min-w-[44px] justify-center sm:justify-end px-2 -mr-2 hover:text-[#F05E1C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F05E1C] transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                isLight ? 'text-[#0C0C0C]' : 'text-[#FCFAF2]'
+              }`}
             >
               <span className="hidden sm:inline text-sm tracking-[0.14em]">
                 {isMuted ? '靜音' : '音效'}
               </span>
               {isMuted ? (
-                <VolumeX className="w-5 h-5 shrink-0 text-[#0C0C0C]/55" aria-hidden="true" />
+                <VolumeX
+                  className={`w-5 h-5 shrink-0 ${
+                    isLight ? 'text-[#0C0C0C]/55' : 'text-[#FCFAF2]/55'
+                  }`}
+                  aria-hidden="true"
+                />
               ) : (
                 <Volume2 className="w-5 h-5 shrink-0 text-[#F05E1C]" aria-hidden="true" />
               )}
@@ -182,7 +213,10 @@ export function TopNavbar({
       {/* 抽屜式導覽選單 */}
       <div
         aria-hidden={!isMenuOpen}
-        onClick={onCloseMenu}
+        onClick={() => {
+          soundEngine.playRejectBuzz();
+          onCloseMenu();
+        }}
         className={`fixed inset-0 z-40 bg-[#0C0C0C]/55 transition-opacity duration-300 ${
           isMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
@@ -204,7 +238,10 @@ export function TopNavbar({
             </div>
             <button
               type="button"
-              onClick={onCloseMenu}
+              onClick={() => {
+                soundEngine.playRejectBuzz();
+                onCloseMenu();
+              }}
               aria-label="關閉選單"
               className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-[#FCFAF2]/75 hover:text-[#FFBA84] transition-colors cursor-pointer"
             >

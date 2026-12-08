@@ -44,6 +44,7 @@ export function TicketDaterModal({
   }, [isOpen]);
 
   const handleClose = () => {
+    soundEngine.playRejectBuzz();
     setForceClosed(true);
     onClose();
   };
@@ -88,6 +89,7 @@ export function TicketDaterModal({
     if (!isOpen || forceClosed) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        soundEngine.playRejectBuzz();
         setForceClosed(true);
         onClose();
       }
@@ -306,7 +308,7 @@ export function TicketDaterModal({
   };
 
   const handleResetStamp = () => {
-    soundEngine.playSelectClick();
+    soundEngine.playRejectBuzz();
     setIsStamped(false);
     setSlideProgress(0);
     setStampFeedback(null);
