@@ -9,6 +9,7 @@ import {
   Loader2,
   Sun,
 } from 'lucide-react';
+import { LanguageCode, useLanguage } from '../utils/i18n';
 
 interface StationWeatherData {
   temperature: number;
@@ -16,27 +17,81 @@ interface StationWeatherData {
 }
 
 const MOUNTAIN_LINE_STATIONS = [
-  { id: 'sanyi', name: '三義', lat: 24.4206, lon: 120.7739 },
-  { id: 'shengxing', name: '勝興', lat: 24.3879, lon: 120.7819 },
-  { id: 'taian', name: '泰安', lat: 24.3245, lon: 120.7586 },
-  { id: 'houli', name: '后里', lat: 24.3094, lon: 120.7327 },
-  { id: 'fengyuan', name: '豐原', lat: 24.2542, lon: 120.7231 },
+  { id: 'sanyi', zh: '三義', en: 'Sanyi', ja: '三義', lat: 24.4206, lon: 120.7739 },
+  { id: 'shengxing', zh: '勝興', en: 'Shengxing', ja: '勝興', lat: 24.3879, lon: 120.7819 },
+  { id: 'taian', zh: '泰安', en: 'Tai’an', ja: '泰安', lat: 24.3245, lon: 120.7586 },
+  { id: 'houli', zh: '后里', en: 'Houli', ja: '后里', lat: 24.3094, lon: 120.7327 },
+  { id: 'fengyuan', zh: '豐原', en: 'Fengyuan', ja: '豊原', lat: 24.2542, lon: 120.7231 },
 ] as const;
 
-function getWeatherMeta(code: number): { label: string; Icon: typeof Sun } {
-  if (code === 0) return { label: '晴朗', Icon: Sun };
-  if (code === 1 || code === 2) return { label: '晴多雲', Icon: CloudSun };
-  if (code === 3) return { label: '陰天', Icon: Cloud };
-  if (code === 45 || code === 48) return { label: '山霧', Icon: CloudFog };
-  if (code >= 51 && code <= 57) return { label: '細雨', Icon: CloudDrizzle };
-  if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) {
-    return { label: '陣雨', Icon: CloudRain };
+const WEATHER_LABELS: Record<
+  LanguageCode,
+  {
+    ariaLabel: string;
+    clear: string;
+    partlyCloudy: string;
+    overcast: string;
+    fog: string;
+    drizzle: string;
+    rain: string;
+    thunder: string;
+    cloudy: string;
   }
-  if (code >= 95) return { label: '雷雨', Icon: CloudLightning };
-  return { label: '多雲', Icon: Cloud };
+> = {
+  zh: {
+    ariaLabel: '舊山線沿線五站即時天氣',
+    clear: '晴朗',
+    partlyCloudy: '晴多雲',
+    overcast: '陰天',
+    fog: '山霧',
+    drizzle: '細雨',
+    rain: '陣雨',
+    thunder: '雷雨',
+    cloudy: '多雲',
+  },
+  en: {
+    ariaLabel: 'Live weather across five Old Mountain Line stations',
+    clear: 'Clear',
+    partlyCloudy: 'Partly Cloudy',
+    overcast: 'Overcast',
+    fog: 'Mountain Fog',
+    drizzle: 'Drizzle',
+    rain: 'Showers',
+    thunder: 'Thunderstorm',
+    cloudy: 'Cloudy',
+  },
+  ja: {
+    ariaLabel: '旧山線沿線5駅の現在の天気',
+    clear: '快晴',
+    partlyCloudy: '晴れ時々曇り',
+    overcast: '曇り',
+    fog: '山霧',
+    drizzle: '小雨',
+    rain: 'にわか雨',
+    thunder: '雷雨',
+    cloudy: '曇り',
+  },
+};
+
+function getWeatherMeta(
+  code: number,
+  lang: LanguageCode
+): { label: string; Icon: typeof Sun } {
+  const labels = WEATHER_LABELS[lang];
+  if (code === 0) return { label: labels.clear, Icon: Sun };
+  if (code === 1 || code === 2) return { label: labels.partlyCloudy, Icon: CloudSun };
+  if (code === 3) return { label: labels.overcast, Icon: Cloud };
+  if (code === 45 || code === 48) return { label: labels.fog, Icon: CloudFog };
+  if (code >= 51 && code <= 57) return { label: labels.drizzle, Icon: CloudDrizzle };
+  if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) {
+    return { label: labels.rain, Icon: CloudRain };
+  }
+  if (code >= 95) return { label: labels.thunder, Icon: CloudLightning };
+  return { label: labels.cloudy, Icon: Cloud };
 }
 
 export function MountainLineWeather() {
+  const [lang] = useLanguage();
   const [weatherMap, setWeatherMap] = useState<Record<string, StationWeatherData>>({});
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
 
@@ -91,12 +146,12 @@ export function MountainLineWeather() {
 
   return (
     <section
-      aria-label="舊山線沿線五站即時天氣"
+      aria-label={WEATHER_LABELS[lang].ariaLabel}
       className="grid grid-cols-5 gap-1.5 sm:gap-2"
     >
       {MOUNTAIN_LINE_STATIONS.map((station) => {
         const info = weatherMap[station.id];
-        const meta = info ? getWeatherMeta(info.weatherCode) : null;
+        const meta = info ? getWeatherMeta(info.weatherCode, lang) : null;
         const WeatherIcon = meta?.Icon || Cloud;
 
         return (
@@ -104,8 +159,8 @@ export function MountainLineWeather() {
             key={station.id}
             className="px-1.5 py-2.5 sm:px-2 sm:py-3 border border-[#F05E1C]/65 bg-transparent text-center flex flex-col items-center justify-center gap-1.5"
           >
-            <span className="text-xs sm:text-sm tracking-[0.1em] text-[#0C0C0C]">
-              {station.name}
+            <span className="text-xs sm:text-sm tracking-[0.08em] text-[#0C0C0C]">
+              {station[lang]}
             </span>
 
             {status === 'loading' && !info ? (
@@ -113,7 +168,7 @@ export function MountainLineWeather() {
             ) : info && meta ? (
               <>
                 <WeatherIcon className="w-4 h-4 text-[#FFBA84]" aria-hidden="true" />
-                <span className="text-[11px] text-[#0C0C0C]/70 leading-none">
+                <span className="text-[11px] text-[#0C0C0C]/70 leading-tight">
                   {meta.label}
                 </span>
                 <span className="text-sm sm:text-base tabular-nums text-[#0C0C0C] leading-tight">

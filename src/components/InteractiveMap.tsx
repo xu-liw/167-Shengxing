@@ -12,11 +12,13 @@ import {
 import {
   ALL_EXHIBITION_OBJECTS,
   BLOCK_INSTRUMENT_DATA,
+  getLocalizedObject,
   MAP_OBJECTS,
   MapObject,
   TRAIN_167_OBJECT,
 } from '../data/exhibitionData';
 import { PUBLIC_ASSETS } from '../utils/assetResolver';
+import { LanguageCode, useLanguage } from '../utils/i18n';
 import { soundEngine } from '../utils/soundEngine';
 import { FireworksDurationMode, MapFireworksCanvas } from './MapFireworksCanvas';
 import { MapIconImage } from './ResilientImage';
@@ -69,6 +71,99 @@ const ROUTE_MILESTONES = [
   { t: 1.0, label: '豐原車站' },
 ] as const;
 
+const MAP_UI: Record<
+  LanguageCode,
+  {
+    guideAria: string;
+    centerBtn: string;
+    centerTitle: string;
+    northLandscape: string;
+    southLandscape: string;
+    northPortrait: string;
+    southPortrait: string;
+    onboardingTouch: string;
+    onboardingDesktop: string;
+    onboardingSub: string;
+    closeGuideAria: string;
+    trainTitle: string;
+    zone1Kicker: string;
+    zone1Title: string;
+    zone2Kicker: string;
+    zone2Title: string;
+    zone3Kicker: string;
+    zone3Title: string;
+    clickStorySuffix: string;
+    daterTitle: string;
+  }
+> = {
+  zh: {
+    guideAria: '開啟地圖導覽指南',
+    centerBtn: '置中勝興',
+    centerTitle: '視角立即置中勝興車站',
+    northLandscape: '← 北 · 三義起點',
+    southLandscape: '南 · 豐原終點 →',
+    northPortrait: '↑ 北 · 三義起點',
+    southPortrait: '↓ 南 · 豐原終點',
+    onboardingTouch: '上下滑動畫面，沿著舊山線探索沿途風景。',
+    onboardingDesktop: '滑動滑鼠滾輪或拖曳畫面，沿著舊山線探索沿途風景。',
+    onboardingSub: '點擊站牌與物件，發掘歷史故事與小彩蛋！',
+    closeGuideAria: '關閉探索提示',
+    trainTitle: '莒光167次（點擊鳴笛並閱讀列車故事）',
+    zone1Kicker: '1908 · 縱貫線最後一哩路',
+    zone1Title: '千分之二十五陡坡爬升',
+    zone2Kicker: '海拔 402.326M',
+    zone2Title: '西部縱貫鐵路最高點',
+    zone3Kicker: '1998.09.23 · 21:10',
+    zone3Title: '莒光 167 次末班駛離',
+    clickStorySuffix: '（點擊閱讀介紹）',
+    daterTitle: '軋日機（點擊壓印紀念車票）',
+  },
+  en: {
+    guideAria: 'Open map exploration guide',
+    centerBtn: 'Center Shengxing',
+    centerTitle: 'Center view on Shengxing Station',
+    northLandscape: '← North · Sanyi Start',
+    southLandscape: 'South · Fengyuan End →',
+    northPortrait: '↑ North · Sanyi Start',
+    southPortrait: '↓ South · Fengyuan End',
+    onboardingTouch: 'Swipe up or down to travel along the Old Mountain Line.',
+    onboardingDesktop: 'Scroll or drag the map to travel along the Old Mountain Line.',
+    onboardingSub: 'Tap station signs and relics to uncover stories & Easter eggs!',
+    closeGuideAria: 'Close exploration guide',
+    trainTitle: 'Chu-Kuang 167 (Tap for air horn & story)',
+    zone1Kicker: '1908 · FINAL LINK OF THE TRUNK LINE',
+    zone1Title: '25‰ Steep Mountain Ascent',
+    zone2Kicker: 'ELEVATION 402.326M',
+    zone2Title: 'Highest Point on Taiwan Railways',
+    zone3Kicker: '1998.09.23 · 21:10',
+    zone3Title: 'Final Departure of Train 167',
+    clickStorySuffix: ' (Tap to read story)',
+    daterTitle: 'Ticket Dater (Tap to stamp souvenir ticket)',
+  },
+  ja: {
+    guideAria: 'マップ操作ガイドを開く',
+    centerBtn: '勝興へ戻る',
+    centerTitle: '視点を勝興駅の中央に戻す',
+    northLandscape: '← 北 · 三義起点',
+    southLandscape: '南 · 豊原終点 →',
+    northPortrait: '↑ 北 · 三義起点',
+    southPortrait: '↓ 南 · 豊原終点',
+    onboardingTouch: '上下にスワイプして、旧山線の沿線風景を巡りましょう。',
+    onboardingDesktop: 'ホイールまたはドラッグで、旧山線の沿線風景を巡りましょう。',
+    onboardingSub: '駅名標や鉄道遺産をタップすると物語や仕掛けが見つかります！',
+    closeGuideAria: 'ガイドを閉じる',
+    trainTitle: '莒光167次列車（タップで汽笛＆物語を表示）',
+    zone1Kicker: '1908 · 縦貫線全通最後の難所',
+    zone1Title: '25パーミル急勾配の登坂',
+    zone2Kicker: '海抜 402.326M',
+    zone2Title: '台湾西部縦貫鉄道の最高地点',
+    zone3Kicker: '1998.09.23 · 21:10',
+    zone3Title: '最終・莒光167次列車の発車',
+    clickStorySuffix: '（タップで解説を読む）',
+    daterTitle: '軋日機（タップで記念切符に日付を印字）',
+  },
+};
+
 function getTrackCrossPercent(t: number): number {
   const clamped = Math.max(0, Math.min(1, t));
   return 50 + Math.sin(clamped * Math.PI * 2) * 3.5 * Math.sin(clamped * Math.PI);
@@ -82,6 +177,9 @@ export function InteractiveMap({
   onOpenModal,
   onCloseModal,
 }: InteractiveMapProps) {
+  const [lang] = useLanguage();
+  const ui = MAP_UI[lang];
+
   const [objects, setObjects] = useState<MapObject[]>(() =>
     JSON.parse(JSON.stringify(MAP_OBJECTS))
   );
@@ -121,7 +219,6 @@ export function InteractiveMap({
     });
   }, []);
 
-  // 破曉進度（0 = 深夜繁星，1 = 山嵐晨霧與暖橘曙光）
   const dawnProgress = useMemo(
     () => Math.min(1, visitedIds.length / TOTAL_EXPLORABLE_COUNT),
     [visitedIds.length]
@@ -296,6 +393,7 @@ export function InteractiveMap({
   }, [clearOnboardingTimers]);
 
   const dismissOnboarding = useCallback(() => {
+    soundEngine.playRejectBuzz();
     clearOnboardingTimers();
     setOnboardingPhase('leaving');
     const hideTimer = window.setTimeout(() => setOnboardingPhase('hidden'), 500);
@@ -303,11 +401,11 @@ export function InteractiveMap({
   }, [clearOnboardingTimers]);
 
   const toggleOnboardingGuide = useCallback(() => {
-    soundEngine.playSelectClick();
     if (onboardingPhase === 'visible' || onboardingPhase === 'entering') {
       dismissOnboarding();
       return;
     }
+    soundEngine.playSelectClick();
     clearOnboardingTimers();
     hasShownExploreOnboarding = true;
     setOnboardingPhase('entering');
@@ -542,6 +640,7 @@ export function InteractiveMap({
         setIsDebugMode((prev) => !prev);
         soundEngine.playSelectClick();
       } else if (e.key === 'Escape' && isDebugMode && !activeStoryObject && !isDaterOpen) {
+        soundEngine.playRejectBuzz();
         setIsDebugMode(false);
       }
     };
@@ -601,7 +700,7 @@ export function InteractiveMap({
   };
 
   const handleResetCoordinates = () => {
-    soundEngine.playSelectClick();
+    soundEngine.playRejectBuzz();
     setObjects(JSON.parse(JSON.stringify(MAP_OBJECTS)));
     setCopyFeedback('已重設為預設座標');
     setTimeout(() => setCopyFeedback(null), 2500);
@@ -689,8 +788,8 @@ export function InteractiveMap({
         type="button"
         onClick={toggleOnboardingGuide}
         aria-expanded={onboardingPhase === 'visible' || onboardingPhase === 'entering'}
-        aria-label="開啟地圖導覽指南"
-        title="地圖導覽指南"
+        aria-label={ui.guideAria}
+        title={ui.guideAria}
         className={`absolute top-4 left-4 z-30 inline-flex items-center justify-center w-8 h-8 rounded-full backdrop-blur-md border shadow-lg transition-all cursor-pointer hover:scale-105 active:scale-95 ${
           onboardingPhase === 'visible' || onboardingPhase === 'entering'
             ? 'bg-[#F05E1C] border-[#FFBA84] text-[#FCFAF2]'
@@ -708,10 +807,10 @@ export function InteractiveMap({
           soundEngine.playSelectClick();
         }}
         className="absolute top-4 right-4 z-30 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#040617]/80 hover:bg-[#F05E1C] text-[#FCFAF2] text-xs tracking-wider backdrop-blur-md border border-[#FCFAF2]/20 shadow-lg transition-all cursor-pointer hover:scale-105 active:scale-95"
-        title="視角立即置中勝興車站"
+        title={ui.centerTitle}
       >
         <RotateCcw className="w-3.5 h-3.5 text-[#FFBA84]" aria-hidden="true" />
-        <span>置中勝興</span>
+        <span>{ui.centerBtn}</span>
       </button>
 
       {/* Debug 拖曳座標工具列（按 D 鍵切換） */}
@@ -749,7 +848,10 @@ export function InteractiveMap({
             </button>
             <button
               type="button"
-              onClick={() => setIsDebugMode(false)}
+              onClick={() => {
+                soundEngine.playRejectBuzz();
+                setIsDebugMode(false);
+              }}
               className="px-1.5 py-0.5 text-[#0C0C0C]/65 hover:text-[#0C0C0C] cursor-pointer font-bold"
             >
               ✕
@@ -767,7 +869,7 @@ export function InteractiveMap({
               showNorthHint ? 'opacity-100' : 'opacity-0'
             }`}
           >
-            <span>← 北 · 三義起點</span>
+            <span>{ui.northLandscape}</span>
           </div>
           <div
             aria-hidden={!showSouthHint}
@@ -775,7 +877,7 @@ export function InteractiveMap({
               showSouthHint ? 'opacity-100' : 'opacity-0'
             }`}
           >
-            <span>南 · 豐原終點 →</span>
+            <span>{ui.southLandscape}</span>
           </div>
         </>
       ) : (
@@ -786,7 +888,7 @@ export function InteractiveMap({
               showNorthHint ? 'opacity-100' : 'opacity-0'
             }`}
           >
-            <span>↑ 北 · 三義起點</span>
+            <span>{ui.northPortrait}</span>
           </div>
           <div
             aria-hidden={!showSouthHint}
@@ -794,7 +896,7 @@ export function InteractiveMap({
               showSouthHint ? 'opacity-100' : 'opacity-0'
             }`}
           >
-            <span>↓ 南 · 豐原終點</span>
+            <span>{ui.southPortrait}</span>
           </div>
         </>
       )}
@@ -817,18 +919,16 @@ export function InteractiveMap({
             <HelpCircle className="w-4 h-4 text-[#FFBA84] shrink-0 mt-0.5" aria-hidden="true" />
             <div className="min-w-0 flex-1 space-y-1">
               <p className="text-xs sm:text-[13px] leading-[1.7] tracking-[0.06em] text-[#FCFAF2]">
-                {!isLandscape || isTouchDevice
-                  ? '上下滑動畫面，沿著舊山線探索沿途風景。'
-                  : '滑動滑鼠滾輪或拖曳畫面，沿著舊山線探索沿途風景。'}
+                {!isLandscape || isTouchDevice ? ui.onboardingTouch : ui.onboardingDesktop}
               </p>
               <p className="text-[11px] sm:text-xs leading-[1.65] tracking-[0.05em] text-[#FFBA84]/90">
-                點擊站牌與物件，發掘歷史故事與小彩蛋！
+                {ui.onboardingSub}
               </p>
             </div>
             <button
               type="button"
               onClick={dismissOnboarding}
-              aria-label="關閉探索提示"
+              aria-label={ui.closeGuideAria}
               className="shrink-0 inline-flex items-center justify-center w-6 h-6 text-[#FCFAF2]/55 hover:text-[#FFBA84] transition-colors cursor-pointer"
             >
               <X className="w-3.5 h-3.5" aria-hidden="true" />
@@ -852,7 +952,7 @@ export function InteractiveMap({
           type="button"
           data-map-interactive="true"
           onClick={handleTrainClick}
-          title="莒光167次（點擊鳴笛並閱讀列車故事）"
+          title={ui.trainTitle}
           className="pointer-events-auto group absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center p-0 m-0 border-0 leading-none cursor-pointer transition-transform duration-150 hover:scale-115 active:scale-95 drop-shadow-[0_6px_16px_rgba(0,0,0,0.9)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFBA84]"
           style={
             isLandscape
@@ -868,7 +968,7 @@ export function InteractiveMap({
           )}
           <MapIconImage
             iconFile={TRAIN_167_OBJECT.mapIcon || PUBLIC_ASSETS.images.uiTrain167}
-            alt="莒光167次"
+            alt={getLocalizedObject(TRAIN_167_OBJECT, lang).name}
             className="block w-14 h-14 sm:w-16 sm:h-16 object-contain filter contrast-110"
             fallback={
               <div className="relative flex items-center justify-center w-12 h-12 rounded-full bg-[#F05E1C] border-2 border-[#FFBA84] text-[#FCFAF2] shadow-[0_0_20px_rgba(240,94,28,0.85)] group-hover:bg-[#d85014] transition-colors">
@@ -1082,10 +1182,10 @@ export function InteractiveMap({
                 }
               >
                 <p className="text-[11px] sm:text-xs tracking-[0.26em] text-[#FFBA84]">
-                  1908 · 縱貫線最後一哩路
+                  {ui.zone1Kicker}
                 </p>
                 <p className="mt-1 text-base sm:text-xl tracking-[0.22em] text-[#FCFAF2] whitespace-nowrap">
-                  千分之二十五陡坡爬升
+                  {ui.zone1Title}
                 </p>
               </div>
 
@@ -1102,10 +1202,10 @@ export function InteractiveMap({
                 }
               >
                 <p className="text-[11px] sm:text-xs tracking-[0.26em] text-[#FFBA84]">
-                  海拔 402.326M
+                  {ui.zone2Kicker}
                 </p>
                 <p className="mt-1 text-base sm:text-xl tracking-[0.22em] text-[#FCFAF2] whitespace-nowrap">
-                  西部縱貫鐵路最高點
+                  {ui.zone2Title}
                 </p>
               </div>
 
@@ -1122,20 +1222,24 @@ export function InteractiveMap({
                 }
               >
                 <p className="text-[11px] sm:text-xs tracking-[0.26em] text-[#FFBA84]">
-                  1998.09.23 · 21:10
+                  {ui.zone3Kicker}
                 </p>
                 <p className="mt-1 text-base sm:text-xl tracking-[0.22em] text-[#FCFAF2] whitespace-nowrap">
-                  莒光 167 次末班駛離
+                  {ui.zone3Title}
                 </p>
               </div>
             </div>
 
-            {objects.map((obj) => {
+            {objects.map((rawObj) => {
+              const obj = getLocalizedObject(rawObj, lang);
               const pos = isLandscape ? obj.landscapePos : obj.portraitPos;
               const isDragging = draggingId === obj.id;
               const isDater = obj.id === 'dater-machine';
               const isSignpost = Boolean(obj.isSignpost);
               const isObjVisited = !isDater && visitedIds.includes(obj.id);
+              const hoverTitle = isDater
+                ? ui.daterTitle
+                : `${obj.name}${ui.clickStorySuffix}`;
 
               return (
                 <div
@@ -1174,7 +1278,7 @@ export function InteractiveMap({
                   {isSignpost ? (
                     <div
                       className="w-[70px] sm:w-[104px] shrink-0 flex flex-col items-center select-none drop-shadow-md"
-                      title={`${obj.name}（點擊閱讀介紹）`}
+                      title={hoverTitle}
                     >
                       <MapIconImage
                         iconFile={obj.mapIcon}
@@ -1195,7 +1299,7 @@ export function InteractiveMap({
                   ) : isDater ? (
                     <div
                       className="group relative flex items-center justify-center"
-                      title="軋日機（點擊壓印紀念車票）"
+                      title={hoverTitle}
                     >
                       <MapIconImage
                         iconFile={obj.mapIcon}
@@ -1211,7 +1315,7 @@ export function InteractiveMap({
                   ) : obj.id === 'shengxing' ? (
                     <div
                       className="group relative flex items-center justify-center"
-                      title="勝興木造車站 · 402.326m（點擊閱讀故事）"
+                      title={hoverTitle}
                     >
                       <MapIconImage
                         iconFile={obj.mapIcon}
@@ -1233,7 +1337,7 @@ export function InteractiveMap({
                   ) : obj.id === 'switchback-track' ? (
                     <div
                       className="group relative flex items-center justify-center"
-                      title="折返式軌道與加掛補機（點擊閱讀故事）"
+                      title={hoverTitle}
                     >
                       <MapIconImage
                         iconFile={obj.mapIcon}
@@ -1249,7 +1353,7 @@ export function InteractiveMap({
                   ) : obj.id === 'elevation-monument' ? (
                     <div
                       className="group relative flex items-center justify-center"
-                      title="海拔 402.326m 紀念碑（點擊閱讀故事）"
+                      title={hoverTitle}
                     >
                       <MapIconImage
                         iconFile={obj.mapIcon}
@@ -1265,7 +1369,7 @@ export function InteractiveMap({
                   ) : obj.id === 'camphor-lodge' ? (
                     <div
                       className="group relative flex items-center justify-center"
-                      title="樟腦寮（點擊閱讀故事）"
+                      title={hoverTitle}
                     >
                       <MapIconImage
                         iconFile={obj.mapIcon}
@@ -1281,7 +1385,7 @@ export function InteractiveMap({
                   ) : obj.id === 'block-instrument' ? (
                     <div
                       className="group relative flex items-center justify-center"
-                      title={`${obj.name}（點擊閱讀故事）`}
+                      title={hoverTitle}
                     >
                       <MapIconImage
                         iconFile={obj.mapIcon}
@@ -1313,7 +1417,7 @@ export function InteractiveMap({
                   ) : (
                     <div
                       className="group relative flex items-center justify-center"
-                      title={`${obj.name}（點擊閱讀故事）`}
+                      title={hoverTitle}
                     >
                       <MapIconImage
                         iconFile={obj.mapIcon}

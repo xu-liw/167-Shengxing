@@ -1,4 +1,4 @@
-// 《山線未眠 167》舊山線線上策展資料集
+// 《山線未眠 167》舊山線線上策展資料集（支援 繁體中文 / English / 日本語）
 export const MAINTENANCE_MODE = true;
 
 export const EXHIBITION_IMAGES = {
@@ -62,7 +62,31 @@ export const TRAIN_167_OBJECT = {
   walkingTip:
     '滑動「探索舊山線」地圖即可駕駛 167 次莒光號由三義一路南下至豐原；點擊畫面中央的列車車頭，還可重溫經典的雙音氣笛聲。',
   source:
-    '交通部臺灣鐵路管理局 1998 年時刻表檔案、《鐵道情報》舊山線停駛特輯；圖片：Wikimedia Commons《TRA E223 Changhua 20190412.jpg》（攝影：Rsa，CC BY-SA 3.0）',
+    '交通部臺灣鐵路管理局 1998 年時刻表檔案、《鐵道情報》舊山線停駛特輯；圖片改作自 Wikimedia Commons《TRA E223 Changhua 20190412.jpg》（攝影：Rsa，CC BY-SA 3.0）',
+  en: {
+    categoryTag: 'Last Train Chronicle',
+    name: 'Chu-Kuang Express No. 167',
+    shortName: 'Chu-Kuang 167',
+    subtitle: '1998.09.23 21:10 Final Departure',
+    summary: '1998.09.23 21:10 Final Departure',
+    detail: 'Departed Track 2 of Shengxing Station punctually at 21:10, closing regular passenger service on the Old Mountain Line.',
+    story:
+      'On the night of September 23, 1998, southbound Chu-Kuang Express No. 167 from Taipei to Kaohsiung became the final scheduled passenger train to call at Shengxing Station. Clad in its iconic Chu-Kuang orange livery with a cream stripe, the train stood out against the dark mountain forest and autumn mist. At 21:10 sharp, the conductor blew his whistle and the locomotive sounded a long horn blast as it pulled away—carrying ninety years of commuter and homecoming memories into history.',
+    walkingTip:
+      'Scroll along the "Explore Line" map to pilot Train 167 south from Sanyi to Fengyuan, or tap the locomotive at the center to hear its classic dual-tone air horn.',
+  },
+  ja: {
+    categoryTag: '最終列車記録',
+    name: '莒光167次列車',
+    shortName: '莒光号 167次',
+    subtitle: '1998.09.23 21:10 ラストラン',
+    summary: '1998.09.23 21:10 ラストラン',
+    detail: '21時10分に勝興駅2番線を定刻発車し、旧山線の定期旅客営業に幕を下ろしました。',
+    story:
+      '1998年9月23日夜、台北発高雄行きの下り急行「莒光167次」は、台湾鉄道史において勝興駅に定期停車した最後の旅客列車となりました。深い緑の山林と秋霧の中、伝統の「莒光オレンジ」にクリーム色の帯をまとった車体が鮮やかに浮かび上がります。21時10分、車掌の笛と電気機関車の長い汽笛とともにホームを離れた列車は、90年にわたる山線の通勤や帰郷の記憶を乗せて歴史へと走り去りました。',
+    walkingTip:
+      '「旧山線を巡る」マップをスクロールすると三義から豊原まで167次列車を走らせることができ、中央の機関車をタップすると懐かしい二音タイフォン（汽笛）が鳴り響きます。',
+  },
 };
 
 // ⑬ 電氣路牌閉塞器
@@ -91,7 +115,29 @@ export const BLOCK_INSTRUMENT_DATA = {
     '舊山線早期是單線鐵道，為防止兩列火車對撞，全靠站內的「電氣路牌閉塞器」。它就像一組互相牽制的鎖和鑰匙，站長操作機器取出銅質路牌交給司機，司機憑牌通行到下一站交還解鎖，上一站才能放行下一班車。即便 1970 年代改為中央行車控制後，因勝興到泰安單軌距離最長，這套設備仍保留作為備用，守護行車安全。',
   walkingTip: '走進勝興車站站房內部，還能看見保存完好的閉塞器展示。',
   source:
-    '文化部國家文化記憶庫《舊山線的路牌閉塞器》；圖片：Wikimedia Commons《國立臺灣博物館鐵道部園區閉塞器教室 20240518.jpg》（攝影：阿道，CC BY-SA 4.0）',
+    '文化部國家文化記憶庫《舊山線的路牌閉塞器》；圖片改作自 Wikimedia Commons《國立臺灣博物館鐵道部園區閉塞器教室 20240518.jpg》（攝影：阿道，CC BY-SA 4.0）',
+  en: {
+    categoryTag: 'Signaling & Equipment',
+    name: 'Electric Tablet Block Instrument',
+    shortName: 'Block Instrument',
+    subtitle: 'No Tablet, No Passage',
+    summary: 'No Tablet, No Passage',
+    detail: 'Paired instruments at adjacent stations interlock via dedicated lines until the train safely delivers the tablet to the next station.',
+    story:
+      'Because the Old Mountain Line was originally single-track, preventing head-on collisions relied on the Electric Tablet Block Instrument inside each station. Functioning like an interlocked lock-and-key pair, a stationmaster could only extract one brass token tablet to hand to the driver. Only after the train arrived safely at the next station and returned the tablet could another train be dispatched. Even after Centralized Traffic Control arrived in the 1970s, this system remained on standby along the long single-track stretch between Shengxing and Tai’an.',
+    walkingTip: 'Step inside the historic Shengxing Station office today to see a preserved tablet block instrument on display.',
+  },
+  ja: {
+    categoryTag: '信号・保安設備',
+    name: '電気タブレット閉塞器',
+    shortName: 'タブレット閉塞器',
+    subtitle: '通票あれば安全、なければ発車不可',
+    summary: '通票あれば安全、なければ発車不可',
+    detail: '隣接する両駅に設置された閉塞器が専用線で連動し、次駅でタブレットを返納するまで次の列車をロックします。',
+    story:
+      '単線だった旧山線で正面衝突を防ぐ命綱となったのが、駅舎内の「電気タブレット閉塞器」です。隣り合う駅同士が電気的に連動する鍵と錠のような仕組みで、駅長が機械から真鍮製の通票（タブレット）を1枚だけ取り出して機関士へ渡し、次の駅で返納してロックを解除するまで後続列車は進入できません。1970年代のCTC（列車集中制御装置）導入後も、単線区間が長い勝興〜泰安間では予備設備として安全を守り続けました。',
+    walkingTip: '現在も勝興駅の駅舎内部に入ると、保存されたタブレット閉塞器の展示を見ることができます。',
+  },
 };
 
 // 地圖軌跡可點擊展品清單（0% 三義 → 36% 勝興 → 100% 豐原）
@@ -125,6 +171,32 @@ export const MAP_OBJECTS = [
       '三義以前叫三叉河，是火車準備爬上舊山線陡坡的起點。早期山裡砍樟樹留下的樹頭，被當地師傅巧手雕刻成一件件藝術品，讓三義成了聞名全台的木雕之鄉。以前旅客在三義站下車，還沒走出月台就能聞到濃濃的木頭香，而載滿木雕與山產的貨車，也從這裡出發，把山城的工藝與物產運往全台各地。',
     walkingTip: '現在可以在三義車站看看木雕導覽圖，認識當地的木雕文化。',
     source: '文化部國家文化記憶庫《三義站》',
+    en: {
+      categoryTag: 'Line Stations',
+      name: 'Sanyi Station',
+      shortName: 'Sanyi',
+      subtitle: 'Carved from Camphor, Renowned in Craft',
+      prevStation: 'Tongluo',
+      nextStation: 'Shengxing',
+      summary: 'Carved from Camphor, Renowned in Craft',
+      detail: 'Heading south from Sanyi, the single-track line begins its winding climb toward the Guandaoshan mountain pass.',
+      story:
+        'Formerly known as Sanchahe, Sanyi marked the starting point where trains began their steep climb into the Old Mountain Line. Local artisans transformed leftover camphor tree stumps from mountain logging into intricate sculptures, turning Sanyi into Taiwan’s renowned woodcarving capital. Arriving passengers were greeted by the rich fragrance of camphor wood right on the platform, while freight trains carried local crafts and mountain produce across the island.',
+      walkingTip: 'Check out the woodcarving heritage map at Sanyi Station today to explore local craft studios.',
+    },
+    ja: {
+      categoryTag: '沿線の駅',
+      name: '三義駅',
+      shortName: '三義',
+      subtitle: '樟の根から生まれた木彫の郷',
+      prevStation: '銅鑼',
+      nextStation: '勝興',
+      summary: '樟の根から生まれた木彫の郷',
+      detail: '三義駅を南下すると単線軌道は山肌に沿って高度を上げ、関刀山峠への登坂が始まります。',
+      story:
+        'かつて「三叉河」と呼ばれた三義は、列車が旧山線の急勾配へと挑む出発点でした。山林で伐採された樟脳の木の根株を地元の職人が巧みに彫り上げたことで、三義は台湾を代表する木彫の街として知られるようになります。かつてホームに降り立つと芳醇な樟の香りが漂い、木彫品や山の産物を満載した貨物列車がここから台湾各地へと出発していきました。',
+      walkingTip: '現在の三義駅構内でも木彫案内マップを見ることができ、地元の木彫文化に触れられます。',
+    },
   },
 
   // ⑦ 折返式軌道與加掛補機
@@ -153,6 +225,28 @@ export const MAP_OBJECTS = [
       '從三義往勝興的路並不好走，舊山線部分路段坡度極陡，早期蒸汽火車馬力有限，爬到一半常常喘不過氣，遇雨鐵軌濕滑時甚至可能倒退。為了解決難題，鐵路局在此興建了全台罕見的折返式軌道：列車遇到陡坡會先倒車退進平緩的側線喘口氣，必要時再於車尾加掛另一輛機車頭（補機）在後方推一把，前後合力衝上山頂，這也是老一輩乘客最難忘的搭車體驗。',
     walkingTip: '走訪勝興站北端鐵道，可看到當年讓火車倒車助跑的分岔路軌。',
     source: '文化部文化資產局國家文化資產網《折返線》',
+    en: {
+      categoryTag: 'Mountain Engineering',
+      name: 'Switchback Track & Bank Engine',
+      shortName: 'Switchback',
+      subtitle: 'Step Back to Conquer the Summit',
+      summary: 'Step Back to Conquer the Summit',
+      detail: 'A rare 400-meter reverse safety siding branching off north of Shengxing Station.',
+      story:
+        'The climb from Sanyi to Shengxing featured brutal gradients that pushed early steam locomotives to their limits—on rainy days, wheels could slip backward on wet rails. To overcome the grade, railway engineers built a rare switchback siding: trains backed into a gentler spur to catch their breath, and when needed, a helper locomotive ("bank engine") coupled to the rear to push while the lead engine pulled, powering together over the ridge.',
+      walkingTip: 'Walk to the north end of Shengxing Station to spot the diverging switchback rails still preserved in the trackbed.',
+    },
+    ja: {
+      categoryTag: '山岳土木と技術',
+      name: 'スイッチバック線と補機連結',
+      shortName: 'スイッチバック',
+      subtitle: '一歩退いて、山を越える鉄道の知恵',
+      summary: '一歩退いて、山を越える鉄道の知恵',
+      detail: '勝興駅北端から分岐する全長約400メートルの逆走引き上げ線で、極めて希少な鉄道遺産です。',
+      story:
+        '三義から勝興への道のりは急勾配が続き、初期の蒸気機関車では出力が足りず、雨でレールが濡れると空転して後退することさえありました。この難所を越えるため、台湾でも珍しいスイッチバック線（折返式軌道）が建設されました。列車は一度緩やかな側線へバックして体勢を整え、必要に応じて最後尾に「補機（補助機関車）」を連結し、前引き・後押しの総力戦で峠を越えたのです。',
+      walkingTip: '勝興駅北側の線路端へ足を運ぶと、かつて列車が助走のために後退した分岐軌道の跡を見ることができます。',
+    },
   },
 
   // ⑨ 海拔 402.326m 紀念碑
@@ -181,6 +275,28 @@ export const MAP_OBJECTS = [
       '勝興車站是台灣西部縱貫鐵路的最高點，當年火車沿著山勢一路爬升，乘客只要看到月台上這座石砌紀念碑，就知道列車終於登上最高峰、準備一路下坡了。碑身清晰刻著『臺灣鐵路最高點 海拔 402.326 公尺』，對山城居民來說，這不僅是工程紀錄，更是家鄉最值得驕傲的地標。',
     walkingTip: '走到勝興車站第二月台中央，就能跟這座最高點石碑合照留念。',
     source: '文化部國家文化記憶庫《勝興車站海拔 402.326 公尺紀念碑》',
+    en: {
+      categoryTag: 'Mountain Engineering',
+      name: '402.326m Elevation Monument',
+      shortName: 'Summit Marker',
+      subtitle: 'The Highest Point on Taiwan Railways',
+      summary: 'The Highest Point on Taiwan Railways',
+      detail: 'The highest elevation along the 400-km Western Trunk Line, where trains crest the ridge toward Taichung.',
+      story:
+        'Shengxing Station marks the highest point on Taiwan’s Western Trunk Line. As trains labored up the mountain grades, spotting this stone monument on the platform told passengers they had finally reached the summit and were about to coast downhill toward the Taichung Basin. Inscribed with "Highest Point of Taiwan Railways: Elevation 402.326 Meters," it stands as both an engineering milestone and a beloved town landmark.',
+      walkingTip: 'Walk to the center of Platform 2 at Shengxing Station to take a photo beside the summit stone monument.',
+    },
+    ja: {
+      categoryTag: '山岳土木と技術',
+      name: '海抜402.326m 記念碑',
+      shortName: '海抜記念碑',
+      subtitle: '台湾鉄道の最高地点',
+      summary: '台湾鉄道の最高地点',
+      detail: '全長400キロ超の縦貫線で最も標高が高い地点。ここを越えると列車は台中盆地へと駆け下ります。',
+      story:
+        '勝興駅は台湾西部縦貫鉄道の最高地点です。険しい山道を登りつめた乗客たちは、ホームに立つこの石碑を目にすることで、ようやく頂上に到達し、これから長い下り坂に入ることを実感しました。碑面には「臺灣鐵路最高點 海拔402.326公尺」と刻まれており、山あいの住民にとっても誇り高いシンボルとなっています。',
+      walkingTip: '勝興駅2番ホームの中央へ歩くと、この最高地点の石碑と記念撮影ができます。',
+    },
   },
 
   // ⑥ 勝興木造車站
@@ -210,6 +326,28 @@ export const MAP_OBJECTS = [
       '您是否想過，一座車站竟可以不用釘子蓋起來？勝興車站以福州杉作為主要建材，樑柱之間使用傳統榫接技術組合而成。周邊山勢像隻猛虎，老一輩特地在屋簷雕出鋸齒虎牙、掛上八卦陣，替山城擋掉煞氣。早年旅客在這裡等車、買票，居民也靠火車運送山產，讓這座山中的小站熱鬧起來。如今火車雖然不再進站，木頭站房仍靜靜留著，彷彿還在等待下一班旅客。',
     walkingTip: '抬頭看看鋸齒狀屋簷，仔細觀察木造樑柱的榫接工藝。',
     source: '文化部文化資產局國家文化資產網《勝興火車站》',
+    en: {
+      categoryTag: 'Mountain Town & Settlement',
+      name: 'Shengxing Wooden Station House',
+      shortName: 'Shengxing',
+      subtitle: 'Crafted Without a Single Nail',
+      summary: 'Crafted Without a Single Nail',
+      detail: 'On September 23, 1998 at 21:10, southbound Chu-Kuang 167 made its final scheduled stop here.',
+      story:
+        'Can a railway station be built without a single iron nail? Constructed from Fuzhou fir, Shengxing Station’s beams and pillars are joined entirely through traditional mortise-and-tenon joinery. Because surrounding peaks resemble a crouching tiger, elders carved saw-toothed "tiger-fang" eaves and hung Bagua talismans to ward off ill fortune. Though regular trains no longer stop here, the warm wooden station still stands quietly, as if awaiting the next traveler.',
+      walkingTip: 'Look up at the saw-toothed eaves and inspect the intricate mortise-and-tenon timber joints.',
+    },
+    ja: {
+      categoryTag: '山間の街と集落',
+      name: '勝興木造駅舎',
+      shortName: '勝興',
+      subtitle: '釘を一本も使わない伝統木組みの駅舎',
+      summary: '釘を一本も使わない伝統木組みの駅舎',
+      detail: '1998年9月23日21時10分、下り莒光167次列車がここで最後の停車を行いました。',
+      story:
+        '釘を一本も使わずに建てられた駅舎をご存じでしょうか。勝興駅は福州杉を主材とし、梁や柱を伝統的な木組み（ほぞ継ぎ）の技術だけで組み上げています。周囲の山並みが猛虎の姿に似ていることから、先人たちは厄除けのために軒先をギザギザの虎牙状に彫り、八卦の飾りを掲げました。列車が発着しなくなった今も、木の温もりを残す駅舎は静かに次の旅人を待っているかのようです。',
+      walkingTip: '軒先のギザギザとした「虎牙」の装飾を見上げ、柱と梁の精巧な木組みをじっくり観察してみてください。',
+    },
   },
 
   // ② 勝興車站
@@ -241,6 +379,32 @@ export const MAP_OBJECTS = [
       '勝興車站於 1907 年設立之初，僅是個小小的『十六份信號所』；1930 年升格為『十六份停車場』後，成為周邊山區樟腦、木炭與水果的重要轉運站。1958 年隨地名改稱勝興車站，1998 年因新山線通車而停駛廢站，隔年獲指定為苗栗縣定古蹟；2019 年透過鐵道自行車（Rail Bike）讓舊山線苗栗段再度響起熱鬧聲響，從老車站展開新旅程。',
     walkingTip: '現在去能看見保存完整的百年車站與月台，並能搭乘鐵道自行車。',
     source: '文化部國家文化記憶庫《勝興車站》',
+    en: {
+      categoryTag: 'Line Stations',
+      name: 'Shengxing Station Signboard',
+      shortName: 'Shengxing',
+      subtitle: 'Life After Railway Retirement',
+      prevStation: 'Sanyi',
+      nextStation: 'Tai’an',
+      summary: 'Life After Railway Retirement',
+      detail: 'Preserves the single-track station sequence and mileage, becoming an iconic photo spot for travelers.',
+      story:
+        'Established in 1907 as the modest "Shiliufen Signal Box," the station was upgraded in 1930 to become a vital hub shipping camphor, charcoal, and mountain fruit. Renamed Shengxing in 1958, it closed in 1998 when the New Mountain Line opened and was designated a Miaoli County Historic Site the following year. Since 2019, Old Mountain Line Rail Bikes have brought lively wheels back to the tracks.',
+      walkingTip: 'Visit today to stroll the century-old platforms and ride the Old Mountain Line Rail Bike.',
+    },
+    ja: {
+      categoryTag: '沿線の駅',
+      name: '勝興駅（駅名標）',
+      shortName: '勝興',
+      subtitle: '鉄道引退後の第二の人生',
+      prevStation: '三義',
+      nextStation: '泰安',
+      summary: '鉄道引退後の第二の人生',
+      detail: '旧山線単線時代の駅順と距離を今に伝え、多くの旅人が記念撮影をする名所となっています。',
+      story:
+        '1907年に小さな「十六份信号場」として開業し、1930年の駅昇格後は周辺山地の樟脳や木炭、果物を運び出す重要な拠点となりました。1958年に「勝興駅」へ改称され、1998年の新山線開通に伴い廃駅となった翌年、苗栗県の県定古跡に指定。2019年からはレールバイク（軌道自転車）の運行が始まり、再び賑やかな車輪の音が響いています。',
+      walkingTip: '現在も保存状態のよい百年駅舎とホームを見学でき、レールバイクにも乗車できます。',
+    },
   },
 
   // ⑪ 軋日機
@@ -269,6 +433,28 @@ export const MAP_OBJECTS = [
       '在沒有電腦列印與電子刷卡的年代，火車票是一張張厚實的「名片式硬票」。為了標記乘車日期，售票窗口都會擺著一台厚重的鑄鐵機器。站務員每天開站前會先轉動內部的鋼字輪設定好日期，售票時再將車票送入機口、重重一壓，沾著油墨的年月日便牢牢壓印在車票上。\n「軋（ㄍㄚˊ）」在舊時用語中就是「重壓、擠印」的意思，這台專門用來壓印日期的機器，就因此得名為「軋日機」。',
     walkingTip: '現在來到勝興車站售票窗口旁還能看到這台古董軋日機。',
     source: '自由時報《硬票續賣 台鐵軋日機進階百年》',
+    en: {
+      categoryTag: 'Signaling & Equipment',
+      name: 'Ticket Dating Machine',
+      shortName: 'Ticket Dater',
+      subtitle: 'Stamping Time, Imprinting Memory',
+      summary: 'Stamping Time, Imprinting Memory',
+      detail: 'Open the interactive dater workshop to slide your Edmondson ticket and download a custom PNG souvenir.',
+      story:
+        'Before computerized printers and IC smartcards, train tickets were thick Edmondson cardboard tickets. Every ticket window housed a heavy cast-iron dating machine. Each morning before opening, station clerks set the steel date wheels inside; when issuing a ticket, they slid the card into the slot and pressed down firmly, embossing the inked date onto the cardboard.',
+      walkingTip: 'You can still spot this antique cast-iron ticket dater beside the Shengxing Station ticket window.',
+    },
+    ja: {
+      categoryTag: '信号・保安設備',
+      name: 'ダッチングマシン（軋日機）',
+      shortName: '軋日機',
+      subtitle: '時を刻み、思い出を刷り込む',
+      summary: '時を刻み、思い出を刷り込む',
+      detail: 'クリックして改札体験を開き、硬券に日付を印字して記念切符PNGをダウンロードできます。',
+      story:
+        '自動券売機やICカードがなかった時代、切符は厚紙の「硬券」でした。出札窓口には必ず重厚な鋳鉄製の日付印字機が置かれ、駅員は毎朝開駅前に内部の鋼鉄製活字ホイールで日付を合わせ、発券時に切符を差し込んでグッと押し込み、インクとともに乗車日を刻み込みました。台湾では重く押し印字する意味から「軋日機」と呼ばれています。',
+      walkingTip: '現在も勝興駅の出札窓口のそばで、このアンティークな軋日機を見ることができます。',
+    },
   },
 
   // ⑩ 樟腦寮
@@ -297,6 +483,28 @@ export const MAP_OBJECTS = [
       '勝興舊稱為十六份，因當地曾設有十六座提煉樟腦的蒸餾爐而得名。清代客家先民入山開採樟木、設灶製腦，帶動聚落發展。日治時期縱貫鐵路通車後，分散山區的樟腦仍須靠山民翻山越嶺、人力肩挑至勝興集散，再搭火車運往港口銷往全球，這些汗水走出的山徑見證了山城的繁榮。',
     walkingTip: '現在去勝興老街漫步能聞到樟木香氣，並探訪周邊的挑夫古道。',
     source: '天下雜誌《站上縱貫線最高點》',
+    en: {
+      categoryTag: 'Mountain Town & Settlement',
+      name: 'Camphor Distillery Lodges',
+      shortName: 'Camphor Lodge',
+      subtitle: 'Carrying Camphor to the World',
+      summary: 'Carrying Camphor to the World',
+      detail: 'Booming camphor and forestry trade prompted the railway to build a station here, anchoring a Hakka mountain town.',
+      story:
+        'Shengxing was originally called "Shiliufen" (Sixteen Shares), named after the sixteen camphor distillation stoves once operating in these hills. Hakka pioneers built mountain kilns to distill camphor oil, and after the railway opened, porters carried heavy loads along steep trails to Shengxing Station for shipment to global ports.',
+      walkingTip: 'Stroll Shengxing Old Street today to catch the scent of camphor wood and explore nearby historic porter trails.',
+    },
+    ja: {
+      categoryTag: '山間の街と集落',
+      name: '樟脳寮（しょうのうりょう）',
+      shortName: '樟脳寮',
+      subtitle: '一担ぎの樟脳が世界へ渡った道',
+      summary: '一担ぎの樟脳が世界へ渡った道',
+      detail: '樟脳と林業の繁栄が鉄道駅誘致の原動力となり、百年続く客家山城の命脈を築きました。',
+      story:
+        '勝興の旧称「十六份」は、かつてこの地に16基の樟脳蒸留炉があったことに由来します。清代に客家（ハッカ）の先人たちが山へ入り製脳を始めたことで集落が発展し、日本統治時代の縦貫線開通後は、山奥で精製された樟脳が担ぎ手によって勝興駅へ集められ、列車で港へと運ばれて世界へ輸出されました。',
+      walkingTip: '勝興老街を散策すると今も樟の香りが漂い、周辺の古道を歩くこともできます。',
+    },
   },
 
   // ⑧ 開天隧道口與警總哨亭
@@ -325,7 +533,29 @@ export const MAP_OBJECTS = [
       '苗栗三義的關刀山脈正好穿過氣候分界線，常常北邊還在起霧下雨，火車一鑽出隧道南口就變成大晴天。有如客家話中，天下雨過後天氣放晴時所說的「天開咧」，因此這個隧道就以「開天」題字。戒嚴時期，為了怕有人破壞這條南北交通命脈，隧道上方還駐守著警備總部的阿兵哥，日夜盯著每一班進出的火車。',
     walkingTip: '現在去仍可看見隧道口的紅磚結構，抬頭還能尋找開天題字與營房。',
     source:
-      '客家委員會客家文化發展中心《三義舊山線隧道口上題字意涵》；圖片：Wikimedia Commons《Inscribed board over a tunnel portal on the Old Mountain Railway Line 2010-06-02.jpg》（攝影：Cheng-en Cheng，CC BY-SA 2.0）',
+      '客家委員會客家文化發展中心《三義舊山線隧道口上題字意涵》；圖片改作自 Wikimedia Commons《Inscribed board over a tunnel portal on the Old Mountain Railway Line 2010-06-02.jpg》（攝影：Cheng-en Cheng，CC BY-SA 2.0）',
+    en: {
+      categoryTag: 'Mountain Engineering',
+      name: 'Kaitian Tunnel & Guard Post',
+      shortName: 'Kaitian Tunnel',
+      subtitle: 'Two Worlds of Rain and Sunshine',
+      summary: 'Two Worlds of Rain and Sunshine',
+      detail: 'Immediately south of Shengxing, trains plunged into Tunnel No. 2, guarded during the Martial Law era.',
+      story:
+        'The Guandaoshan Range acts as a natural weather divide: mist and rain often blanket the northern portal while bright sunshine greets trains emerging from the south—inspiring the Hakka-rooted inscription "Kaitian" (Opening of the Sky). During Taiwan’s Martial Law period, garrison soldiers stood watch above the tunnel portal day and night to protect this vital north-south artery.',
+      walkingTip: 'Visit the red-brick tunnel portal today and look up to spot the "Kaitian" plaque and old guard barracks.',
+    },
+    ja: {
+      categoryTag: '山岳土木と技術',
+      name: '開天トンネル坑口と警備哨所',
+      shortName: '開天トンネル',
+      subtitle: '雨と晴れを分ける山の境界線',
+      summary: '雨と晴れを分ける山の境界線',
+      detail: '勝興駅を出てすぐ列車が飛び込む第2号トンネル。坑口の上には戒厳令時代の警備哨所跡が残ります。',
+      story:
+        '関刀山脈はちょうど天候の境界線にあたり、北側では霧雨が降っていてもトンネルを抜けると南側は快晴ということがよくありました。客家語で雨上がりの晴天を表す「天開咧」にちなみ「開天」と名付けられました。また戒厳令時代には南北交通の大動脈を守るため、坑口の上に警備総部の兵士が常駐し、昼夜を問わず列車を監視していました。',
+      walkingTip: '現在も赤レンガ積みの坑口を見ることができ、見上げると「開天」の扁額と旧兵舎跡を探せます。',
+    },
   },
 
   // ③ 泰安車站
@@ -357,6 +587,32 @@ export const MAP_OBJECTS = [
       '泰安舊站蓋在山谷低窪處，為了配合兩端山壁的鐵軌高度，設計師乾脆把鐵軌架高，讓售票口在一樓地面，月台卻在二樓半空中。以前居民要搭車，得先買票走進地下道，再爬樓梯上去才能看到火車，成了台灣極罕見的「一樓售票、二樓搭車」高架月台車站。',
     walkingTip: '現在已轉型為鐵道文化園區，可以沿著舊月台散步或欣賞落羽松。',
     source: '臺中市文化資產處《縱貫鐵路舊山線－泰安車站》',
+    en: {
+      categoryTag: 'Line Stations',
+      name: 'Tai’an Old Station',
+      shortName: 'Tai’an',
+      subtitle: 'Climb the Stairs to Catch Your Train',
+      prevStation: 'Shengxing',
+      nextStation: 'Houli',
+      summary: 'Climb the Stairs to Catch Your Train',
+      detail: 'Train 167 passed Tai’an at 21:24 before rolling toward the Houli plateau.',
+      story:
+        'Built in a low valley basin, Old Tai’an Station elevated its tracks to match the surrounding cliffs. As a result, the ticket hall sat at ground level while the platforms stood two stories high—passengers bought tickets downstairs, walked through a sub-passage, and climbed stairs up to the elevated tracks.',
+      walkingTip: 'Now preserved as a railway cultural park, perfect for strolling the old elevated platforms and bald cypress groves.',
+    },
+    ja: {
+      categoryTag: '沿線の駅',
+      name: '泰安旧駅',
+      shortName: '泰安',
+      subtitle: '階段を登って列車に乗る高架ホームの駅',
+      prevStation: '勝興',
+      nextStation: '后里',
+      summary: '階段を登って列車に乗る高架ホームの駅',
+      detail: '最終167次列車は21時24分に泰安駅を通過し、后里方面へと向かいました。',
+      story:
+        '谷間の低地に位置する泰安旧駅は、両端の崖にある線路の高さに合わせるため軌道を高架構造としました。そのため1階に改札・出札口があり、ホームは2階の高さにあるという、台湾でも極めて珍しい「1階で切符を買い、階段を登って2階で乗る」構造の駅として親しまれました。',
+      walkingTip: '現在は鉄道文化園区として整備され、旧ホームの散策やラクウショウの並木を楽しめます。',
+    },
   },
 
   // ④ 后里車站
@@ -388,6 +644,32 @@ export const MAP_OBJECTS = [
       '火車離開勝興與泰安後，穿過連續隧道與山谷，隨即跨越大安溪來到后里一帶。這段路最令人印象深刻的，就是 1908 年完工的大安溪花樑鋼橋，過去負責運送物產，也讓南北交通更加便利。1998 年舊山線停駛後，這座橋不再有火車通行，但仍保留著當年工程的身影。',
     walkingTip: '橋面目前封閉禁止進入，現在去可在溪畔或周邊遠眺壯觀的花樑結構。',
     source: '臺中市文化資產處《臺鐵舊山線－大安溪鐵橋》',
+    en: {
+      categoryTag: 'Line Stations',
+      name: 'Houli Station',
+      shortName: 'Houli',
+      subtitle: 'A Century-Old Truss Bridge',
+      prevStation: 'Tai’an',
+      nextStation: 'Fengyuan',
+      summary: 'A Century-Old Truss Bridge',
+      detail: 'Here trains rejoined the double-track electrified main line, leaving steep mountain grades behind.',
+      story:
+        'After threading through tunnels and valleys past Tai’an, trains crossed the Da’an River into Houli via the iconic 1908 Da’an River Steel Truss Bridge. Though trains stopped crossing in 1998, its intricate steel latticework still stands as a monument to early 20th-century railway engineering.',
+      walkingTip: 'While the bridge deck is closed to pedestrians, you can admire the steel truss spans from the riverside trails.',
+    },
+    ja: {
+      categoryTag: '沿線の駅',
+      name: '后里駅',
+      shortName: '后里',
+      subtitle: '百年の歴史を誇るトラス鉄橋',
+      prevStation: '泰安',
+      nextStation: '豊原',
+      summary: '百年の歴史を誇るトラス鉄橋',
+      detail: '険しい山道に別れを告げ、列車はここから複線電化区間へと合流して台中方面へ駆け抜けます。',
+      story:
+        '勝興と泰安を離れた列車は連続するトンネルと渓谷を抜け、大安渓を渡って后里へと入ります。この区間の象徴が1908年完成の「大安渓花樑鋼橋（トラス鉄橋）」です。1998年の廃線後は列車が走ることはなくなりましたが、明治期の鉄道土木技術の姿を今に伝えています。',
+      walkingTip: '橋面は立入禁止ですが、川岸や周辺から壮観なトラス構造を遠望することができます。',
+    },
   },
 
   // ⑬ 電氣路牌閉塞器
@@ -426,6 +708,32 @@ export const MAP_OBJECTS = [
       '豐原站舊稱『葫蘆墩驛』，設於 1905 年，是舊山線最南端的大站。當年興建縱貫鐵路最艱難的三義山區路段時，工程隊便是從豐原向北推進。通車後，三義山區的樟腦與木炭從勝興裝車，一路下坡跨越大安溪，抵達豐原才算走出山區、匯入西部幹線轉運至基隆港出口。1998 年舊山線停駛、勝興站走入歷史後，豐原站依然穩穩留在主線上營運至今。',
     walkingTip: '走出現在的豐原車站，步行幾分鐘就能逛遍百年老餅店商圈。',
     source: '文化部文化資產局文史脈流網站《豐原車站》',
+    en: {
+      categoryTag: 'Line Stations',
+      name: 'Fengyuan Station',
+      shortName: 'Fengyuan',
+      subtitle: 'Southern Gateway of the Old Mountain Line',
+      prevStation: 'Houli',
+      nextStation: 'Tanzi',
+      summary: 'Southern Gateway of the Old Mountain Line',
+      detail: 'Crossing mountain ridges and ninety years of history, Train 167 completes its farewell journey.',
+      story:
+        'Opened in 1905 as "Huludun Station," Fengyuan served as the southern terminus of the Old Mountain Line. Construction crews pushed northward from here to tackle the rugged Sanyi grades, and once completed, camphor and charcoal loaded at Shengxing rolled downhill across the Da’an River into Fengyuan before joining the Western Trunk Line to Keelung Harbor. While Shengxing retired in 1998, Fengyuan remains a bustling main-line hub today.',
+      walkingTip: 'Step outside Fengyuan Station today to explore historic century-old pastry shops just minutes away on foot.',
+    },
+    ja: {
+      categoryTag: '沿線の駅',
+      name: '豊原駅',
+      shortName: '豊原',
+      subtitle: '旧山線南端の玄関口',
+      prevStation: '后里',
+      nextStation: '潭子',
+      summary: '旧山線南端の玄関口',
+      detail: '険しい山々と90年の歳月を越え、167次列車は旧山線最後の巡礼を締めくくりました。',
+      story:
+        '1905年に「葫蘆墩駅」として開業した豊原駅は、旧山線最南端の主要駅です。縦貫線最大の難所だった三義山岳区間の建設はここから北へと進められました。開通後は勝興で積み込まれた樟脳や木炭が大安渓を渡って豊原へ下り、西部幹線へ合流して基隆港へと運ばれました。1998年に勝興駅が歴史の幕を閉じた後も、豊原駅は幹線の要衝として活躍を続けています。',
+      walkingTip: '現在の豊原駅を出ると、徒歩数分で百年の歴史を持つ老舗菓子店街を散策できます。',
+    },
   },
 ];
 
@@ -476,24 +784,62 @@ export const ARCHIVE_PLATES = ARCHIVE_ITEM_ORDER.map((id) => {
     story: item.story || item.detail || '',
     walkingTip: item.walkingTip || '',
     source: item.source || '',
+    en: item.en,
+    ja: item.ja,
   };
 });
 
 export const CURATORIAL_CREDITS = [
   {
     role: '指導老師',
+    roleEn: 'Faculty Advisor',
+    roleJa: '指導教員',
     members: ['涂卉 副教授'],
+    membersEn: ['Assoc. Prof. Hui Tu'],
+    membersJa: ['涂卉 准教授'],
     note: '國立臺灣師範大學 圖文傳播學系',
+    noteEn: 'Dept. of Graphic Arts and Communications, National Taiwan Normal University',
+    noteJa: '国立台湾師範大学 図文伝播学科',
   },
   {
     role: '策展與製作名單',
+    roleEn: 'Curatorial & Production Team',
+    roleJa: 'キュレーション・制作チーム',
     members: ['徐立威', '陳主卉', '陳宏倫', '謝妮霓'],
     note: '',
     memberDetails: [
-      { name: '徐立威', task: '策展規劃及網頁開發' },
-      { name: '陳主卉', task: '文本撰述與編排' },
-      { name: '陳宏倫', task: '聽景設計及音效製作' },
-      { name: '謝妮霓', task: '視覺插畫與攝影' },
+      {
+        name: '徐立威',
+        nameEn: 'Li-Wei Hsu',
+        nameJa: '徐立威',
+        task: '策展規劃及網頁開發',
+        taskEn: 'Curatorial Planning & Web Development',
+        taskJa: '企画構成・Web開発',
+      },
+      {
+        name: '陳主卉',
+        nameEn: 'Chu-Hui Chen',
+        nameJa: '陳主卉',
+        task: '文本撰述與編排',
+        taskEn: 'Copywriting & Editorial Design',
+        taskJa: 'テキスト執筆・編集',
+      },
+      {
+        name: '陳宏倫',
+        nameEn: 'Hung-Lun Chen',
+        nameJa: '陳宏倫',
+        task: '聽景設計及音效製作',
+        taskEn: 'Soundscape Design & Audio Production',
+        taskJa: 'サウンドスケープ・音響制作',
+      },
+      {
+        name: '謝妮霓',
+        nameEn: 'Ni-Ni Hsieh',
+        nameJa: '謝妮霓',
+        task: '視覺插畫與攝影',
+        taskEn: 'Visual Illustration & Photography',
+        taskJa: 'ビジュアルイラスト・写真撮影',
+      },
     ],
   },
 ];
@@ -502,19 +848,40 @@ export const CULTURAL_LINKS = [
   {
     id: 'link-01',
     title: '舊山線鐵道自行車',
+    titleEn: 'Old Mountain Line Rail Bike',
+    titleJa: '旧山線レールバイク（軌道自転車）',
     description: '昔日舊山線軌跡騎行，親身穿越勝興車站、開天隧道與魚藤坪斷橋。',
+    descriptionEn: 'Pedal along the historic Old Mountain Line tracks through Shengxing Station, Kaitian Tunnel, and Longteng Bridge.',
+    descriptionJa: 'かつての旧山線の線路を自転車で走り、勝興駅や開天トンネル、魚藤坪断橋を巡ります。',
     url: 'https://www.oml-railbike.com/',
   },
   {
     id: 'link-02',
     title: '交通部觀光署｜勝興車站',
+    titleEn: 'Tourism Administration | Shengxing Station',
+    titleJa: '交通部観光署｜勝興駅',
     description: '介紹西部縱貫鐵路最高點、虎牙式木造站體建築特色，以及實地造訪的交通與周邊資訊。',
+    descriptionEn: 'Visitor guide to the highest point on the Western Trunk Line, its nail-free timber architecture, and local transit.',
+    descriptionJa: '西部縦貫鉄道最高地点の歴史、釘を使わない木造駅舎の特徴、アクセス情報を紹介しています。',
     url: 'https://www.taiwan.net.tw/m1.aspx?sNo=0001110&id=C100_341',
   },
   {
     id: 'link-03',
     title: '國家文化記憶庫｜舊山線古蹟登錄',
+    titleEn: 'Taiwan Cultural Memory Bank | Old Mountain Line Heritage',
+    titleJa: '国家文化記憶庫｜旧山線古跡登録アーカイブ',
     description: '彙整勝興、泰安車站及大安溪鐵橋等六處舊山線古蹟的歷史背景、地震記憶與建築工法。',
+    descriptionEn: 'Historical records, earthquake memories, and engineering heritage of six designated Old Mountain Line monuments.',
+    descriptionJa: '勝興駅・泰安駅・大安渓鉄橋など旧山線6カ所の古跡の歴史背景や建築工法をまとめたアーカイブです。',
     url: 'https://tcmb.culture.tw/zh-tw/detail?indexCode=Culture_Event&id=236259',
   },
 ];
+
+// 依目前語系取得展品在地化欄位（缺漏時自動退回繁體中文）
+export function getLocalizedObject(item, lang = 'zh') {
+  if (!item || lang === 'zh' || !item[lang]) return item;
+  return {
+    ...item,
+    ...item[lang],
+  };
+}

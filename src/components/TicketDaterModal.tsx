@@ -9,8 +9,14 @@ import {
   RotateCcw,
   X,
 } from 'lucide-react';
-import { ALL_EXHIBITION_OBJECTS, MAP_OBJECTS, MapObject } from '../data/exhibitionData';
+import {
+  ALL_EXHIBITION_OBJECTS,
+  getLocalizedObject,
+  MAP_OBJECTS,
+  MapObject,
+} from '../data/exhibitionData';
 import { useResolvedImage } from '../utils/assetResolver';
+import { LanguageCode, useLanguage } from '../utils/i18n';
 import { soundEngine } from '../utils/soundEngine';
 import { ResilientImage } from './ResilientImage';
 
@@ -30,6 +36,127 @@ const VISIBLE_TICKET_HEIGHT_PX = 135;
 const SLOT_TOP_PERCENT = 80;
 const STAMP_Y_POSITION = 700;
 
+const DATER_UI: Record<
+  LanguageCode,
+  {
+    kicker: string;
+    title: string;
+    closeAria: string;
+    intro: string;
+    noTicketPrefix: string;
+    noTicketBody: string;
+    goMachineBtn: string;
+    stampDateLabel: (d: string) => string;
+    histDateBtn: string;
+    todayDateBtn: (d: string) => string;
+    stampedStatus: (d: string) => string;
+    slidePrompt: string;
+    needTicketPrompt: string;
+    resetBtn: string;
+    draggingHint: string;
+    idleHint: string;
+    feedbackSuccess: (d: string) => string;
+    feedbackIncomplete: string;
+    feedbackShare: string;
+    feedbackLongPress: string;
+    longPressCaption: string;
+    readyMsg: string;
+    notReadyMsg: string;
+    downloadBtn: string;
+    nextStopPrefix: string;
+    nextStopSuffix: string;
+    backToMap: string;
+  }
+> = {
+  zh: {
+    kicker: '勝興車站 · 軋日機',
+    title: '台鐵車票軋日機',
+    closeAria: '關閉軋日儀式',
+    intro: '早期在沒有電腦售票的年代，是用來在「名片式硬票」上壓印乘車日期的鑄鐵機器。軋日機使用方式可於下方體驗。',
+    noTicketPrefix: '提示：',
+    noTicketBody: '請先至售票機完成購票，再回來體驗軋日。',
+    goMachineBtn: '前往售票機 →',
+    stampDateLabel: (d) => `壓印日期：${d}`,
+    histDateBtn: '87.09.23（末班車當夜）',
+    todayDateBtn: (d) => `今日日期（${d}）`,
+    stampedStatus: (d) => `已完成壓印（${d}）`,
+    slidePrompt: '按住車票從左側滑動至右側完成壓印',
+    needTicketPrompt: '需先購票才能滑動壓印',
+    resetBtn: '重新壓印',
+    draggingHint: '往右滑動 →',
+    idleHint: '按住右滑 →',
+    feedbackSuccess: (d) => `已完成「${d}」鋼印壓印，可於下方下載紀念車票。`,
+    feedbackIncomplete: '請按住車票從軋日機左側一路滑動到右側完成壓印。',
+    feedbackShare: '已開啟系統分享選單，請點選「儲存影像」存入相簿。',
+    feedbackLongPress: '若未自動下載，請直接「長按下方車票圖片 → 儲存到照片」。',
+    longPressCaption: '長按上方車票圖片即可「儲存到照片」',
+    readyMsg: '紀念車票已就緒，可下載完整直式車票。',
+    notReadyMsg: '將車票從左側滑動至右側完成壓印後，即可下載紀念車票。',
+    downloadBtn: '下載紀念車票',
+    nextStopPrefix: '下一站，去看看',
+    nextStopSuffix: '',
+    backToMap: '返回地圖',
+  },
+  en: {
+    kicker: 'SHENGXING STATION · TICKET DATER',
+    title: 'TRA Cast-Iron Ticket Dater',
+    closeAria: 'Close ticket dater modal',
+    intro: 'Before computerized ticketing, station clerks used this heavy cast-iron dating machine to emboss travel dates onto Edmondson cardboard tickets. Try sliding your ticket below.',
+    noTicketPrefix: 'Tip: ',
+    noTicketBody: 'Please purchase a ticket from the ticket machine first before stamping.',
+    goMachineBtn: 'Go to Ticket Machine →',
+    stampDateLabel: (d) => `Stamp Date: ${d}`,
+    histDateBtn: '87.09.23 (Final Train Night)',
+    todayDateBtn: (d) => `Today (${d})`,
+    stampedStatus: (d) => `Stamped (${d})`,
+    slidePrompt: 'Hold & slide the ticket from left to right to stamp',
+    needTicketPrompt: 'Purchase a ticket first to unlock stamping',
+    resetBtn: 'Re-stamp',
+    draggingHint: 'Slide right →',
+    idleHint: 'Drag right →',
+    feedbackSuccess: (d) => `Date "${d}" embossed! You can now download your souvenir ticket below.`,
+    feedbackIncomplete: 'Hold and slide the ticket all the way from left to right to stamp.',
+    feedbackShare: 'Share sheet opened—tap "Save Image" to save to your Photos.',
+    feedbackLongPress: 'If download did not start automatically, press & hold the ticket image below to save.',
+    longPressCaption: 'Press & hold the ticket image above to Save to Photos',
+    readyMsg: 'Your souvenir ticket is ready to download.',
+    notReadyMsg: 'Slide the ticket from left to right to emboss the date before downloading.',
+    downloadBtn: 'Download Souvenir Ticket',
+    nextStopPrefix: 'Next stop: ',
+    nextStopSuffix: '',
+    backToMap: 'Back to Map',
+  },
+  ja: {
+    kicker: '勝興駅 · ダッチングマシン（軋日機）',
+    title: '台鉄 硬券日付印字機（軋日機）',
+    closeAria: '軋日機モーダルを閉じる',
+    intro: '自動券売機が普及する前、厚紙の「硬券」に乗車日を刻印するために使われた鋳鉄製の印字機です。下のワークベンチで実際に体験できます。',
+    noTicketPrefix: 'ヒント：',
+    noTicketBody: '先に自動券売機で切符を購入してから、日付印字をお試しください。',
+    goMachineBtn: '自動券売機へ →',
+    stampDateLabel: (d) => `印字日付：${d}`,
+    histDateBtn: '87.09.23（最終列車当夜）',
+    todayDateBtn: (d) => `本日の日付（${d}）`,
+    stampedStatus: (d) => `印字完了（${d}）`,
+    slidePrompt: '切符を押さえたまま左から右へスライドして印字',
+    needTicketPrompt: '先に切符を購入すると印字できます',
+    resetBtn: 'やり直す',
+    draggingHint: '右へスライド →',
+    idleHint: '右へドラッグ →',
+    feedbackSuccess: (d) => `「${d}」の日付刻印が完了しました。下から記念切符をダウンロードできます。`,
+    feedbackIncomplete: '切符を押さえたまま、左端から右端までスライドして印字してください。',
+    feedbackShare: '共有メニューを開きました。「画像を保存」をタップして保存してください。',
+    feedbackLongPress: '自動保存されない場合は、下の切符画像を長押しして「写真に保存」してください。',
+    longPressCaption: '上の切符画像を長押しすると写真に保存できます',
+    readyMsg: '記念切符の準備が整いました。ダウンロードできます。',
+    notReadyMsg: '切符を左から右へスライドして日付を刻印するとダウンロードできます。',
+    downloadBtn: '記念切符をダウンロード',
+    nextStopPrefix: '次のスポット「',
+    nextStopSuffix: '」へ',
+    backToMap: 'マップに戻る',
+  },
+};
+
 export function TicketDaterModal({
   isOpen,
   onClose,
@@ -37,6 +164,9 @@ export function TicketDaterModal({
   onOpenTicketMachine,
   onNavigateNext,
 }: TicketDaterModalProps) {
+  const [lang] = useLanguage();
+  const ui = DATER_UI[lang];
+
   const [forceClosed, setForceClosed] = useState(false);
 
   useEffect(() => {
@@ -54,12 +184,12 @@ export function TicketDaterModal({
       (item: MapObject) => item.id === 'dater-machine'
     );
     if (!daterObj?.nextStopId) return null;
-    return (
+    const found =
       ALL_EXHIBITION_OBJECTS.find(
         (item: MapObject) => item.id === daterObj.nextStopId
-      ) ?? null
-    );
-  }, []);
+      ) ?? null;
+    return found ? getLocalizedObject(found, lang) : null;
+  }, [lang]);
 
   const [selectedDateType, setSelectedDateType] = useState<'historical' | 'today'>('historical');
   const [isStamped, setIsStamped] = useState(false);
@@ -205,9 +335,9 @@ export function TicketDaterModal({
     setIsDraggingSlide(false);
     setIsStamped(true);
     setExportedMobileImageUrl(null);
-    setStampFeedback(`已完成「${activeDateString}」鋼印壓印，可於下方下載紀念車票。`);
+    setStampFeedback(ui.feedbackSuccess(activeDateString));
     soundEngine.playMechanicalStamp();
-  }, [activeDateString]);
+  }, [activeDateString, ui]);
 
   const dragStartClientXRef = useRef(0);
   const dragStartProgressRef = useRef(0);
@@ -250,7 +380,7 @@ export function TicketDaterModal({
       completeStamp();
     } else {
       setSlideProgress(0);
-      setStampFeedback('請按住車票從軋日機左側一路滑動到右側完成壓印。');
+      setStampFeedback(ui.feedbackIncomplete);
     }
   };
 
@@ -268,7 +398,6 @@ export function TicketDaterModal({
     canvas.toBlob(async (blob) => {
       if (!blob) return;
 
-      // 1. iPhone / 手機裝置優先喚起 iOS/Android 原生分享面板（可直接點「儲存影像」進相簿）
       if (isMobile && typeof navigator !== 'undefined' && navigator.share) {
         try {
           const file = new File([blob], filename, { type: 'image/png' });
@@ -277,7 +406,7 @@ export function TicketDaterModal({
               files: [file],
               title: '《山線未眠 167》紀念車票',
             });
-            setStampFeedback('已開啟系統分享選單，請點選「儲存影像」存入相簿。');
+            setStampFeedback(ui.feedbackShare);
             return;
           }
         } catch (err) {
@@ -285,7 +414,6 @@ export function TicketDaterModal({
         }
       }
 
-      // 2. 桌面瀏覽器與不支援 Web Share 的環境：使用 Blob URL + DOM 掛載觸發下載
       const blobUrl = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = blobUrl;
@@ -295,10 +423,9 @@ export function TicketDaterModal({
       link.click();
       document.body.removeChild(link);
 
-      // 3. 若是手機內建瀏覽器（如 LINE / IG）無法自動存檔，同步顯示可長按儲存的圖片備案
       if (isMobile) {
         setExportedMobileImageUrl(canvas.toDataURL('image/png'));
-        setStampFeedback('若未自動下載，請直接「長按下方車票圖片 → 儲存到照片」。');
+        setStampFeedback(ui.feedbackLongPress);
       }
 
       window.setTimeout(() => {
@@ -342,21 +469,19 @@ export function TicketDaterModal({
 
         <div className="shrink-0 flex items-start justify-between gap-3 px-5 sm:px-8 pt-4 pb-3 border-b border-[#0C0C0C]/15 bg-[#FCFAF2]">
           <div className="min-w-0">
-            <p className="text-xs tracking-[0.16em] text-[#0B346E]">
-              勝興車站 · 軋日機
-            </p>
+            <p className="text-xs tracking-[0.16em] text-[#0B346E]">{ui.kicker}</p>
             <h2
               id="dater-modal-title"
               className="mt-1 text-xl sm:text-3xl tracking-[0.12em] text-[#0C0C0C] font-normal"
             >
-              台鐵車票軋日機
+              {ui.title}
             </h2>
           </div>
 
           <button
             type="button"
             onClick={handleClose}
-            aria-label="關閉軋日儀式"
+            aria-label={ui.closeAria}
             className="shrink-0 inline-flex items-center justify-center min-h-[40px] min-w-[40px] bg-[#FCFAF2] hover:bg-[#FFBA84]/30 text-[#0C0C0C] hover:text-[#F05E1C] transition-colors border border-[#0C0C0C]/20 cursor-pointer"
           >
             <X className="w-5 h-5" aria-hidden="true" />
@@ -365,14 +490,14 @@ export function TicketDaterModal({
 
         <div className="flex-1 overflow-y-auto overscroll-contain px-5 sm:px-8 py-5 sm:py-6 space-y-5">
           <p className="text-sm leading-[1.85] text-[#0C0C0C]/80 whitespace-pre-line">
-            {'早期在沒有電腦售票的年代，是用來在「名片式硬票」上壓印乘車日期的鑄鐵機器。軋日機使用方式可於下方體驗。'}
+            {ui.intro}
           </p>
 
           {!hasTicket && (
             <div className="p-3.5 bg-[#FFBA84]/15 border-l-3 border-[#F05E1C] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs leading-[1.75] text-[#0C0C0C]/85">
               <p>
-                <span className="font-semibold text-[#F05E1C]">提示：</span>
-                請先至售票機完成購票，再回來體驗軋日。
+                <span className="font-semibold text-[#F05E1C]">{ui.noTicketPrefix}</span>
+                {ui.noTicketBody}
               </p>
               {onOpenTicketMachine && (
                 <button
@@ -384,7 +509,7 @@ export function TicketDaterModal({
                   }}
                   className="shrink-0 self-start sm:self-center px-3.5 py-1.5 bg-[#0B346E] hover:bg-[#F05E1C] text-[#FCFAF2] text-xs tracking-[0.08em] transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  前往售票機 →
+                  {ui.goMachineBtn}
                 </button>
               )}
             </div>
@@ -394,7 +519,7 @@ export function TicketDaterModal({
           <div className="p-3.5 bg-[#0B346E]/5 border border-[#0B346E]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <span className="text-xs font-semibold tracking-[0.14em] text-[#0B346E] flex items-center gap-1.5">
               <Calendar className="w-4 h-4 text-[#F05E1C]" aria-hidden="true" />
-              <span>壓印日期：{activeDateString}</span>
+              <span>{ui.stampDateLabel(activeDateString)}</span>
             </span>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -414,7 +539,7 @@ export function TicketDaterModal({
                     : 'bg-[#FCFAF2] text-[#0C0C0C] border-[#0C0C0C]/25 hover:border-[#0B346E]'
                 }`}
               >
-                87.09.23（末班車當夜）
+                {ui.histDateBtn}
               </button>
               <button
                 type="button"
@@ -432,7 +557,7 @@ export function TicketDaterModal({
                     : 'bg-[#FCFAF2] text-[#0C0C0C] border-[#0C0C0C]/25 hover:border-[#0B346E]'
                 }`}
               >
-                今日日期（{todayRocDate}）
+                {ui.todayDateBtn(todayRocDate)}
               </button>
             </div>
           </div>
@@ -444,10 +569,10 @@ export function TicketDaterModal({
                 <MoveRight className="w-4 h-4 text-[#F05E1C]" aria-hidden="true" />
                 <span>
                   {isStamped
-                    ? `已完成壓印（${activeDateString}）`
+                    ? ui.stampedStatus(activeDateString)
                     : hasTicket
-                      ? '按住車票從左側滑動至右側完成壓印'
-                      : '需先購票才能滑動壓印'}
+                      ? ui.slidePrompt
+                      : ui.needTicketPrompt}
                 </span>
               </span>
 
@@ -458,7 +583,7 @@ export function TicketDaterModal({
                   className="inline-flex items-center gap-1 text-xs text-[#F05E1C] hover:underline cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>重新壓印</span>
+                  <span>{ui.resetBtn}</span>
                 </button>
               )}
             </div>
@@ -470,17 +595,17 @@ export function TicketDaterModal({
             >
               <ResilientImage
                 src={DATER_MACHINE_IMAGE_ASSET}
-                alt="台鐵車票軋日機"
+                alt={ui.title}
                 className="w-full h-full object-contain pointer-events-none"
-                fallbackTitle="台鐵車票軋日機"
-                fallbackSubtitle="請放入 /public/images/dater-machine.png"
+                fallbackTitle={ui.title}
+                fallbackSubtitle="/public/images/dater-machine.png"
               />
 
               {/* 可拖曳直式車票 */}
               <div
                 role="slider"
                 tabIndex={hasTicket ? 0 : -1}
-                aria-label="按住車票從左側滑動到右側完成壓印"
+                aria-label={ui.slidePrompt}
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={Math.round(displayRatio * 100)}
@@ -524,7 +649,7 @@ export function TicketDaterModal({
                     {customTicketUrl ? (
                       <img
                         src={customTicketUrl}
-                        alt="名片式紀念車票"
+                        alt="紀念車票"
                         draggable={false}
                         className="w-full h-full object-cover pointer-events-none"
                       />
@@ -545,12 +670,6 @@ export function TicketDaterModal({
                             </p>
                           </div>
                         </div>
-
-                        <div className="px-1 pb-2.5 text-center border-t border-dashed border-[#0C0C0C]/20 pt-1.5">
-                          <span className="text-[8px] text-[#0C0C0C]/45 tracking-wider">
-                            {isStamped ? '' : '軋日壓印區'}
-                          </span>
-                        </div>
                       </div>
                     )}
 
@@ -570,7 +689,7 @@ export function TicketDaterModal({
                 {!isStamped && hasTicket && (
                   <div className="pointer-events-none absolute -bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap">
                     <span className="px-1.5 py-0.5 bg-[#0C0C0C]/80 text-[#FCFAF2] text-[10px] tracking-[0.1em]">
-                      {isDraggingSlide ? '往右滑動 →' : '按住右滑 →'}
+                      {isDraggingSlide ? ui.draggingHint : ui.idleHint}
                     </span>
                   </div>
                 )}
@@ -587,7 +706,6 @@ export function TicketDaterModal({
             </div>
           )}
 
-          {/* 手機內建瀏覽器無法自動存檔時的長按儲存備援圖 */}
           {exportedMobileImageUrl && (
             <div className="flex flex-col items-center gap-2 p-4 bg-[#0C0C0C]/5 border border-[#0C0C0C]/15">
               <img
@@ -595,9 +713,7 @@ export function TicketDaterModal({
                 alt={`山線未眠 167 紀念車票 ${activeDateString}`}
                 className="w-full max-w-[220px] h-auto aspect-[480/800] shadow-md border border-[#0C0C0C]/25 bg-[#F8F5EC]"
               />
-              <span className="text-xs text-[#0B346E]">
-                長按上方車票圖片即可「儲存到照片」
-              </span>
+              <span className="text-xs text-[#0B346E]">{ui.longPressCaption}</span>
             </div>
           )}
 
@@ -605,11 +721,9 @@ export function TicketDaterModal({
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
               <div className="text-xs text-[#0C0C0C]/70 text-center sm:text-left">
                 {isStamped ? (
-                  <span className="text-[#0B346E] font-medium">
-                    紀念車票已就緒，可下載完整直式車票。
-                  </span>
+                  <span className="text-[#0B346E] font-medium">{ui.readyMsg}</span>
                 ) : (
-                  <span>將車票從左側滑動至右側完成壓印後，即可下載紀念車票。</span>
+                  <span>{ui.notReadyMsg}</span>
                 )}
               </div>
 
@@ -624,7 +738,7 @@ export function TicketDaterModal({
                 }`}
               >
                 <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>下載紀念車票</span>
+                <span>{ui.downloadBtn}</span>
               </button>
             </div>
 
@@ -640,7 +754,9 @@ export function TicketDaterModal({
                   className="group inline-flex items-center justify-between sm:justify-start gap-2 min-h-[40px] px-4 py-2 border border-[#F05E1C]/45 bg-[#FFBA84]/12 hover:bg-[#F05E1C] text-[#0C0C0C] hover:text-[#FCFAF2] transition-colors cursor-pointer tracking-[0.08em]"
                 >
                   <span>
-                    下一站，去看看<strong className="font-semibold">{nextObject.name}</strong>
+                    {ui.nextStopPrefix}
+                    <strong className="font-semibold">{nextObject.name}</strong>
+                    {ui.nextStopSuffix}
                   </span>
                   <ArrowRight
                     className="w-3.5 h-3.5 text-[#F05E1C] group-hover:text-[#FCFAF2] group-hover:translate-x-0.5 transition-all shrink-0"
@@ -653,7 +769,7 @@ export function TicketDaterModal({
                   onClick={handleClose}
                   className="min-h-[40px] px-5 py-2 bg-[#0C0C0C] text-[#FCFAF2] hover:bg-[#F05E1C] transition-colors cursor-pointer tracking-[0.1em] shrink-0 self-end sm:self-auto"
                 >
-                  返回地圖
+                  {ui.backToMap}
                 </button>
               </div>
             )}
