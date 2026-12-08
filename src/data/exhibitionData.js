@@ -1,5 +1,5 @@
 // 《山線未眠 167》舊山線線上策展資料集（支援 繁體中文 / English / 日本語）
-export const MAINTENANCE_MODE = true;
+export const MAINTENANCE_MODE = false;
 
 export const EXHIBITION_IMAGES = {
   shengxingNight: '',
