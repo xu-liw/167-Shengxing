@@ -199,16 +199,6 @@ export function InteractiveMap({
     return () => window.removeEventListener('trigger-map-fireworks', handleTriggerFireworks);
   }, []);
 
-  useEffect(() => {
-    if (visitedIds.length >= TOTAL_EXPLORABLE_COUNT && !hasCelebratedAllVisitedRef.current) {
-      hasCelebratedAllVisitedRef.current = true;
-      const timer = window.setTimeout(() => {
-        setFireworksState((prev) => ({ key: prev.key + 1, mode: 'finale' }));
-      }, 350);
-      return () => window.clearTimeout(timer);
-    }
-  }, [visitedIds.length]);
-
   const markAsVisited = useCallback((id: string) => {
     if (!id || id === 'dater-machine') return;
     setVisitedIds((prev) => {
@@ -272,6 +262,21 @@ export function InteractiveMap({
   useEffect(() => {
     if (resolvedModalId) markAsVisited(resolvedModalId);
   }, [resolvedModalId, markAsVisited]);
+
+  // 集滿全部 12 件故事後，等待關閉最後一張故事彈窗回到地圖畫面時，再施放長版謝幕煙火
+  useEffect(() => {
+    if (
+      visitedIds.length >= TOTAL_EXPLORABLE_COUNT &&
+      !resolvedModalId &&
+      !hasCelebratedAllVisitedRef.current
+    ) {
+      hasCelebratedAllVisitedRef.current = true;
+      const timer = window.setTimeout(() => {
+        setFireworksState((prev) => ({ key: prev.key + 1, mode: 'finale' }));
+      }, 350);
+      return () => window.clearTimeout(timer);
+    }
+  }, [visitedIds.length, resolvedModalId]);
 
   const isInBlockSection2 = useMemo(() => {
     const percent = scrollProgress * 100;
